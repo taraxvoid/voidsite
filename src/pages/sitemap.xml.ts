@@ -14,14 +14,23 @@ export const GET: APIRoute = (ctx) => {
     const plan = sitemapPlan(
         locals.context,
         contextOrigin(url, locals.context, locals.production),
-        fixedPaths(siteConfig.contact.enabled),
+        fixedPaths({
+            contact: siteConfig.contact.enabled,
+            newsletter: siteConfig.newsletter.enabled,
+            doNotSell: siteConfig.legal.doNotSellPage,
+            subProcessors: siteConfig.legal.subProcessorsPage,
+        }),
     )
     if (plan.kind === 'emdash') return emdashSitemap(ctx)
     if (plan.kind === 'none') return new Response(null, { status: 404 })
+    // Preview hosts pick the context by cookie, so the same URL can answer
+    // for another context after a switch: never cache it there.
     return new Response(urlsetXml(plan.urls), {
         headers: {
             'Content-Type': 'application/xml; charset=utf-8',
-            'Cache-Control': 'private, max-age=3600',
+            'Cache-Control': locals.production
+                ? 'private, max-age=3600'
+                : 'private, no-store',
         },
     })
 }

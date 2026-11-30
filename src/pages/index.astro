@@ -2,14 +2,17 @@
 import { getEmDashCollection, getSiteSettings } from 'emdash'
 import { Image } from 'emdash/ui'
 import Base from '../layouts/Base.astro'
+import { contextSiteName } from '../lib/discovery'
 import { resolveStarterSiteIdentity } from '../utils/site-identity'
 
 const { entries: posts, cacheHint } = await getEmDashCollection('posts', {
     orderBy: { published_at: 'desc' },
     limit: 10,
 })
-const { siteTitle, siteTagline } = resolveStarterSiteIdentity(
-    await getSiteSettings(),
+const { siteTitle, siteTagline } = contextSiteName(
+    resolveStarterSiteIdentity(await getSiteSettings()),
+    Astro.locals.context,
+    Astro.locals.contexts,
 )
 if (Astro.cache?.enabled) Astro.cache.set(cacheHint)
 ---

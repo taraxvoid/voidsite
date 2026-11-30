@@ -8,7 +8,7 @@ import HeadMeta from '../components/HeadMeta.astro'
 import PostHog from '../components/PostHog.astro'
 import SiteHeader from '../components/SiteHeader.astro'
 import { contextOrigin } from '../lib/context'
-import { contextIdentity } from '../lib/discovery'
+import { contextIdentity, contextSiteName } from '../lib/discovery'
 import { businessSchema, toJsonLdScript } from '../lib/structured-data'
 import { siteConfig } from '../site.config'
 import '../styles/global.css'
@@ -54,8 +54,7 @@ if (Astro.cache?.enabled) {
 
 const identity = resolveStarterSiteIdentity(settingsResult.data)
 const { siteLogo } = identity
-const siteTitle = multiContext ? context.name : identity.siteTitle
-const siteTagline = multiContext ? context.description : identity.siteTagline
+const { siteTitle, siteTagline } = contextSiteName(identity, context, contexts)
 const titleIncludesSiteName =
     title === siteTitle ||
     title.endsWith(` | ${siteTitle}`) ||

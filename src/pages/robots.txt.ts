@@ -4,7 +4,8 @@ import { buildRobots } from '../lib/robots'
 import { siteConfig } from '../site.config'
 
 // Overrides the bare-bones robots.txt that emdash serves. Per context: its
-// own Sitemap line, and Disallow: / when the context is not indexable.
+// own Sitemap line when indexable. A non-indexable context stays crawlable
+// so crawlers can fetch its pages and see their noindex (src/lib/robots.ts).
 export const GET: APIRoute = ({ url, locals }) =>
     new Response(
         buildRobots({

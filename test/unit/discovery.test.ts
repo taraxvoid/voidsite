@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { buildContexts } from '../../src/lib/context'
 import {
     contextIdentity,
+    contextSiteName,
     fixedPaths,
     llmsTxt,
     sitemapPlan,
@@ -33,7 +34,7 @@ const single = buildContexts(
 )
 
 describe('sitemapPlan', () => {
-    const paths = fixedPaths(false)
+    const paths = fixedPaths({})
 
     test('the canonical context keeps Emdash sitemap', () => {
         expect(sitemapPlan(net, 'https://queeromaha.net', paths)).toEqual({
@@ -63,9 +64,55 @@ describe('sitemapPlan', () => {
         })
     })
 
-    test('the contact page joins when the form is on', () => {
-        expect(fixedPaths(true)).toContain('/contact')
-        expect(fixedPaths(false)).not.toContain('/contact')
+    test('optional pages join when they are on', () => {
+        expect(fixedPaths({})).toEqual([
+            '/',
+            '/privacy',
+            '/terms',
+            '/accessibility',
+        ])
+        expect(
+            fixedPaths({
+                contact: true,
+                newsletter: true,
+                doNotSell: true,
+                subProcessors: true,
+            }),
+        ).toEqual([
+            '/',
+            '/privacy',
+            '/terms',
+            '/accessibility',
+            '/contact',
+            '/subscribe',
+            '/do-not-sell',
+            '/sub-processors',
+        ])
+        expect(fixedPaths({ contact: false, newsletter: true })).toEqual([
+            '/',
+            '/privacy',
+            '/terms',
+            '/accessibility',
+            '/subscribe',
+        ])
+    })
+})
+
+describe('contextSiteName', () => {
+    const settings = {
+        siteTitle: 'Emdash title',
+        siteTagline: 'Emdash tagline',
+    }
+
+    test('one context keeps the Emdash site settings', () => {
+        expect(contextSiteName(settings, single[0], single)).toEqual(settings)
+    })
+
+    test('a multi-context site names the request context', () => {
+        expect(contextSiteName(settings, org, family)).toEqual({
+            siteTitle: org.name,
+            siteTagline: org.description,
+        })
     })
 })
 

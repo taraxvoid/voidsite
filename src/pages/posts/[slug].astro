@@ -2,6 +2,7 @@
 import { decodeSlug, getEmDashEntry, getSeoMeta, getSiteSettings } from 'emdash'
 import { Image, PortableText, WidgetArea } from 'emdash/ui'
 import Base from '../../layouts/Base.astro'
+import { contextSiteName } from '../../lib/discovery'
 import { resolveStarterSiteIdentity } from '../../utils/site-identity'
 
 const slug = decodeSlug(Astro.params.slug)
@@ -17,7 +18,12 @@ if (!post) {
 }
 
 if (Astro.cache?.enabled) Astro.cache.set(cacheHint)
-const { siteTitle } = resolveStarterSiteIdentity(await getSiteSettings())
+// On a multi-context site the SEO suffix names the request context.
+const { siteTitle } = contextSiteName(
+    resolveStarterSiteIdentity(await getSiteSettings()),
+    Astro.locals.context,
+    Astro.locals.contexts,
+)
 
 // SEO meta from content fields
 const seo = getSeoMeta(post, {

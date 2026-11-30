@@ -46,13 +46,43 @@ export function sitemapPlan(
     return { kind: 'fixed', urls: paths.map((p) => `${origin}${p}`) }
 }
 
-/** The fixed paths a context's own sitemap lists. */
-export function fixedPaths(contactEnabled: boolean): string[] {
-    return [
-        '/',
-        ...FIXED_PAGES.map((p) => p.path),
-        ...(contactEnabled ? ['/contact'] : []),
-    ]
+/** Optional public pages, each served only when site.config.ts turns it on. */
+export const OPTIONAL_PAGES = {
+    contact: '/contact',
+    newsletter: '/subscribe',
+    doNotSell: '/do-not-sell',
+    subProcessors: '/sub-processors',
+} as const
+
+export type OptionalPage = keyof typeof OPTIONAL_PAGES
+
+/** The fixed paths a context's own sitemap lists, with the enabled optional pages. */
+export function fixedPaths(
+    enabled: Partial<Record<OptionalPage, boolean>>,
+): string[] {
+    const optional = (Object.keys(OPTIONAL_PAGES) as OptionalPage[])
+        .filter((page) => enabled[page])
+        .map((page) => OPTIONAL_PAGES[page])
+    return ['/', ...FIXED_PAGES.map((p) => p.path), ...optional]
+}
+
+/**
+ * The site title and tagline a page names. On a multi-context site they are
+ * the request context's, so titles, descriptions and content SEO suffixes
+ * never mix in the Emdash site settings; one context keeps the settings.
+ */
+export function contextSiteName(
+    settings: { siteTitle: string; siteTagline: string },
+    context: SiteContext,
+    contexts: readonly SiteContext[],
+): { siteTitle: string; siteTagline: string } {
+    if (contexts.length <= 1) {
+        return {
+            siteTitle: settings.siteTitle,
+            siteTagline: settings.siteTagline,
+        }
+    }
+    return { siteTitle: context.name, siteTagline: context.description }
 }
 
 const XML_ESCAPES: Record<string, string> = {

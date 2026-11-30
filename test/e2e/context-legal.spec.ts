@@ -23,12 +23,13 @@ test.describe('a context with Google off', () => {
     test('pages carry no consent banner and no cookie settings', async ({
         request,
     }) => {
-        // Bundled scripts name these selectors and the tag URL; with no
-        // banner in the markup they find nothing and load nothing.
-        const markup = (await (await request.get('/')).text()).replace(
-            /<script[\s\S]*?<\/script>/g,
-            '',
-        )
+        const html = await (await request.get('/')).text()
+        // No script tag loads Google directly. Bundled scripts may name the
+        // tag URL in their code, but no <script src> points at it.
+        expect(html).not.toMatch(/<script[^>]+src="[^"]*googletagmanager\.com/)
+        // Bundled scripts name these selectors; with no banner in the
+        // markup they find nothing and load nothing.
+        const markup = html.replace(/<script[\s\S]*?<\/script>/g, '')
         expect(markup).not.toContain('data-consent-banner')
         expect(markup).not.toContain('data-consent-reopen')
         expect(markup).not.toContain('googletagmanager.com')

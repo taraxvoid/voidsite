@@ -343,6 +343,16 @@ const newsletterProvider = providers[siteConfig.newsletter.provider]
                 and storage, and ask us what we hold. Editors can also ask us to
                 correct or delete their account details.
             </p>
+        ) : posthogEnabled ? (
+            <p>
+                You can see how your data is handled (this page), clear your
+                storage and cookies whenever you like, and ask us about it.
+                PostHog's cookieless analytics keep only aggregate visit
+                details with nothing that identifies you, so we can't link
+                them back to you and there is typically nothing to export or
+                delete. Editors can ask us to correct or delete their account
+                details.
+            </p>
         ) : (
             <p>
                 You can see how your data is handled (this page), clear your
