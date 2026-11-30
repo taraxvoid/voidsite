@@ -59,12 +59,18 @@ describe('buildContexts', () => {
                     header: { wordmark: '/src/brand/org.svg' },
                 },
                 { id: 'dev', host: 'queeromaha.dev', header: { mark: '' } },
+                {
+                    id: 'com',
+                    host: 'queeromaha.com',
+                    header: { mark: '/mark-com.svg' },
+                },
             ],
         )
         expect(contexts.map((c) => c.header)).toEqual([
             { mark: '/mark.svg', wordmark: '' },
             { mark: '/mark.svg', wordmark: '/src/brand/org.svg' },
             { mark: '/mark.svg', wordmark: '' },
+            { mark: '/mark-com.svg', wordmark: '' },
         ])
         expect(single[0].header).toEqual({ mark: '', wordmark: '' })
     })

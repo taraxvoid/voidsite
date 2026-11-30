@@ -5,10 +5,6 @@ import { expect, test } from '@playwright/test'
 // contexts (src/lib/e2e-contexts.ts); `labs` turns Google off. localhost is
 // a preview host, so `?context=<id>` picks one. Request fixture only.
 
-const hasGoogle = Boolean(
-    process.env.PUBLIC_GA_MEASUREMENT_ID || process.env.PUBLIC_GTM_ID,
-)
-
 const text = (html: string) =>
     html
         .replace(/<script[\s\S]*?<\/script>/g, '')
@@ -51,17 +47,12 @@ test('the privacy page lists what runs on each site', async ({ request }) => {
     const list = html.match(/<ul data-analytics-per-site[\s\S]*?<\/ul>/)?.[0]
     expect(list).toBeTruthy()
     const items = text(list ?? '')
-    expect(items).toContain(
-        hasGoogle
-            ? 'example.com: Google Analytics, only if you accept'
-            : 'example.com: no analytics',
-    )
+    expect(items).toContain('example.com: Google Analytics, only if you accept')
     expect(items).toMatch(/example\.org: (no analytics|PostHog, cookieless)/)
     expect(items).toContain('example.net:')
 })
 
 test('the canonical context keeps the Google wording', async ({ request }) => {
-    test.skip(!hasGoogle, 'no Google tag in this build')
     const html = await (await request.get('/privacy?context=main')).text()
     expect(text(html)).toContain('_ga')
     expect(html).toContain('data-consent-banner')

@@ -23,6 +23,8 @@ export const E2E_CONTEXTS: ContextInput[] = [
     {
         id: 'labs',
         host: 'example.org',
+        name: 'Example Labs',
+        description: 'Side projects and experiments.',
         label: '.org',
         tagline: 'Side projects',
         accent: '#b0457a',

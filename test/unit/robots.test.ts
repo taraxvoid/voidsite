@@ -85,6 +85,10 @@ describe('buildRobots', () => {
         it('still lets crawlers fetch pages, so they see noindex', () => {
             expect(body).toMatch(/User-agent: \*\n(?:.*\n)*?Allow: \/\n/)
             expect(body).toContain('Disallow: /_emdash/')
+            // Training bots get their own Disallow: / groups; the wildcard
+            // group, up to the next User-agent line, must not.
+            const wildcard = body.split(/^User-agent: (?!\*)/m)[0]
+            expect(wildcard).not.toMatch(/^Disallow: \/$/m)
         })
     })
 })

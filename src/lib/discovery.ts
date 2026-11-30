@@ -139,7 +139,7 @@ ${pages.join('\n')}
 
 ## Sitemap
 
-- [sitemap.xml](${origin}/sitemap.xml): every published page
+- [sitemap.xml](${origin}/sitemap.xml): ${context.canonical ? 'every published page' : 'the pages of this site'}
 
 ## Contact
 

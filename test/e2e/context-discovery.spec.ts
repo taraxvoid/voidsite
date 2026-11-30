@@ -26,10 +26,11 @@ test.describe('an indexable, non-canonical context', () => {
 
     test('robots.txt keeps AI answers in and names its sitemap', async ({
         request,
+        baseURL,
     }) => {
         const body = await (await request.get('/robots.txt')).text()
         expect(body).toContain('search=yes, ai-input=yes')
-        expect(body).toMatch(/Sitemap: http:\/\/localhost:\d+\/sitemap\.xml/)
+        expect(body).toContain(`Sitemap: ${baseURL}/sitemap.xml`)
         for (const bot of AI_ANSWER_BOTS) {
             expect(body).not.toContain(`User-agent: ${bot}`)
         }
@@ -49,7 +50,9 @@ test.describe('an indexable, non-canonical context', () => {
 
     test('llms.txt is named after the context', async ({ request }) => {
         const body = await (await request.get('/llms.txt')).text()
-        expect(body).toMatch(/^# .+/)
+        expect(body).toMatch(
+            /^# Example Labs\n\n> Side projects and experiments\./,
+        )
         expect(body).not.toContain('/posts')
     })
 
@@ -67,7 +70,10 @@ test.describe('an indexable, non-canonical context', () => {
             expect(business?.url).toBe('https://example.org')
             expect(business?.sameAs).toContain('https://example.com/')
             expect(business?.sameAs).not.toContain('https://example.net/')
-            expect(html).toContain('property="og:site_name"')
+            expect(html).toMatch(
+                /<meta property="og:site_name" content="Example Labs"/,
+            )
+            expect(html).toMatch(/<title>[^<]*Example Labs<\/title>/)
         })
     }
 })

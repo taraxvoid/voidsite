@@ -118,13 +118,13 @@ describe('contextSiteName', () => {
 
 describe('urlsetXml', () => {
     test('is a sitemap urlset with escaped locs', () => {
-        const xml = urlsetXml(['https://example.org/a?b=1&c=2'])
+        const xml = urlsetXml(['https://example.org/a?b=1&c=2<>"\''])
         expect(xml).toMatch(/^<\?xml version="1.0" encoding="UTF-8"\?>\n/)
         expect(xml).toContain(
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
         )
         expect(xml).toContain(
-            '<url><loc>https://example.org/a?b=1&amp;c=2</loc></url>',
+            '<url><loc>https://example.org/a?b=1&amp;c=2&lt;&gt;&quot;&apos;</loc></url>',
         )
     })
 })
@@ -140,7 +140,10 @@ describe('llmsTxt', () => {
             /^# QueerOmaha Resources\n\n> Resources and mutual aid\./,
         )
         expect(body).toContain('](https://queeromaha.org/privacy)')
-        expect(body).toContain('https://queeromaha.org/sitemap.xml')
+        expect(body).toContain(
+            '(https://queeromaha.org/sitemap.xml): the pages of this site',
+        )
+        expect(body).not.toContain('every published page')
         expect(body).not.toContain('queeromaha.net')
     })
 
