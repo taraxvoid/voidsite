@@ -12,19 +12,19 @@ import type { SiteIdentity } from '../../src/lib/structured-data'
 
 const family = buildContexts(
     {
-        name: 'QueerOmaha',
-        url: 'https://queeromaha.net',
+        name: 'Example',
+        url: 'https://example.net',
         description: 'Queer Omaha, all in one place.',
     },
     [
-        { id: 'net', host: 'queeromaha.net', canonical: true },
+        { id: 'net', host: 'example.net', canonical: true },
         {
             id: 'org',
-            host: 'queeromaha.org',
-            name: 'QueerOmaha Resources',
+            host: 'example.org',
+            name: 'Example Resources',
             description: 'Resources and mutual aid.',
         },
-        { id: 'dev', host: 'queeromaha.dev', indexable: false },
+        { id: 'dev', host: 'example.dev', indexable: false },
     ],
 )
 const [net, org, dev] = family
@@ -37,7 +37,7 @@ describe('sitemapPlan', () => {
     const paths = fixedPaths({})
 
     test('the canonical context keeps Emdash sitemap', () => {
-        expect(sitemapPlan(net, 'https://queeromaha.net', paths)).toEqual({
+        expect(sitemapPlan(net, 'https://example.net', paths)).toEqual({
             kind: 'emdash',
         })
         expect(sitemapPlan(single[0], 'https://example.com', paths)).toEqual({
@@ -46,20 +46,20 @@ describe('sitemapPlan', () => {
     })
 
     test('another indexable context lists its own pages at its origin', () => {
-        const plan = sitemapPlan(org, 'https://queeromaha.org', paths)
+        const plan = sitemapPlan(org, 'https://example.org', paths)
         expect(plan).toEqual({
             kind: 'fixed',
             urls: [
-                'https://queeromaha.org/',
-                'https://queeromaha.org/privacy',
-                'https://queeromaha.org/terms',
-                'https://queeromaha.org/accessibility',
+                'https://example.org/',
+                'https://example.org/privacy',
+                'https://example.org/terms',
+                'https://example.org/accessibility',
             ],
         })
     })
 
     test('a non-indexable context has no sitemap', () => {
-        expect(sitemapPlan(dev, 'https://queeromaha.dev', paths)).toEqual({
+        expect(sitemapPlan(dev, 'https://example.dev', paths)).toEqual({
             kind: 'none',
         })
     })
@@ -133,18 +133,18 @@ describe('llmsTxt', () => {
     test('names the context and links its own origin', () => {
         const body = llmsTxt({
             context: org,
-            origin: 'https://queeromaha.org',
+            origin: 'https://example.org',
             contactEmail: 'hello@example.com',
         })
         expect(body).toMatch(
-            /^# QueerOmaha Resources\n\n> Resources and mutual aid\./,
+            /^# Example Resources\n\n> Resources and mutual aid\./,
         )
-        expect(body).toContain('](https://queeromaha.org/privacy)')
+        expect(body).toContain('](https://example.org/privacy)')
         expect(body).toContain(
-            '(https://queeromaha.org/sitemap.xml): the pages of this site',
+            '(https://example.org/sitemap.xml): the pages of this site',
         )
         expect(body).not.toContain('every published page')
-        expect(body).not.toContain('queeromaha.net')
+        expect(body).not.toContain('example.net')
     })
 
     test('lists posts only on the canonical context', () => {
@@ -153,14 +153,14 @@ describe('llmsTxt', () => {
             llmsTxt({
                 ...opts,
                 context: net,
-                origin: 'https://queeromaha.net',
+                origin: 'https://example.net',
             }),
-        ).toContain('[Posts](https://queeromaha.net/posts)')
+        ).toContain('[Posts](https://example.net/posts)')
         expect(
             llmsTxt({
                 ...opts,
                 context: org,
-                origin: 'https://queeromaha.org',
+                origin: 'https://example.org',
             }),
         ).not.toContain('/posts')
     })
@@ -168,9 +168,9 @@ describe('llmsTxt', () => {
 
 describe('contextIdentity', () => {
     const site: SiteIdentity = {
-        name: 'QueerOmaha',
+        name: 'Example',
         description: 'Queer Omaha, all in one place.',
-        url: 'https://queeromaha.net',
+        url: 'https://example.net',
         contactEmail: 'hello@example.com',
         business: {
             type: 'Organization',
@@ -178,7 +178,7 @@ describe('contextIdentity', () => {
             telephone: '',
             address: {},
             areaServed: 'Omaha, NE',
-            sameAs: ['https://github.com/queeromaha'],
+            sameAs: ['https://github.com/example'],
             services: [],
         },
     }
@@ -190,22 +190,22 @@ describe('contextIdentity', () => {
     test('each context is its own organization at its own domain', () => {
         const id = contextIdentity(site, org, family)
         expect(id).toMatchObject({
-            name: 'QueerOmaha Resources',
+            name: 'Example Resources',
             description: 'Resources and mutual aid.',
-            url: 'https://queeromaha.org',
+            url: 'https://example.org',
         })
         expect(id.business.areaServed).toBe('Omaha, NE')
     })
 
     test('names the other indexable contexts in sameAs', () => {
         expect(contextIdentity(site, org, family).business.sameAs).toEqual([
-            'https://github.com/queeromaha',
-            'https://queeromaha.net/',
+            'https://github.com/example',
+            'https://example.net/',
         ])
         expect(contextIdentity(site, dev, family).business.sameAs).toEqual([
-            'https://github.com/queeromaha',
-            'https://queeromaha.net/',
-            'https://queeromaha.org/',
+            'https://github.com/example',
+            'https://example.net/',
+            'https://example.org/',
         ])
     })
 })

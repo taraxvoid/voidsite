@@ -7,12 +7,12 @@ const none = { posthog: false, google: false }
 
 describe('contextAnalytics', () => {
     const [net, org] = buildContexts(
-        { name: 'QueerOmaha', url: 'https://queeromaha.net' },
+        { name: 'Example', url: 'https://example.net' },
         [
-            { id: 'net', host: 'queeromaha.net', canonical: true },
+            { id: 'net', host: 'example.net', canonical: true },
             {
                 id: 'org',
-                host: 'queeromaha.org',
+                host: 'example.org',
                 analytics: { posthog: false },
             },
         ],

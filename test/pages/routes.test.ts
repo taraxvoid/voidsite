@@ -4,7 +4,7 @@ import { buildContexts } from '../../src/lib/context'
 import { GET as llms } from '../../src/pages/llms.txt'
 import { GET as robots } from '../../src/pages/robots.txt'
 
-// Call the route handlers directly, like queeromaha's page tests: fast, and
+// Call the route handlers directly, as page tests usually do: fast, and
 // no server needed. Only `url` and the context the middleware puts on
 // `locals` are read.
 const contexts = buildContexts(

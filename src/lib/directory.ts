@@ -2,7 +2,7 @@
  * Pure logic for a filterable directory (categories, tags, item permalinks).
  * No DOM and no Astro imports, so the server render and the browser enhancer
  * (`directory-filter.ts`) share one definition of "what matches" and "which
- * URL does this state have". Ported from queeromaha.net's filter.ts,
+ * URL does this state have". Ported from a production directory site's filter.ts,
  * resolveFilters.ts and itemSlug.ts.
  */
 
