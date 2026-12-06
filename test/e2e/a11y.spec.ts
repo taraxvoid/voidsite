@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, paths, test } from './fixtures'
 
-// Full default rule set (WCAG A/AA plus best practices), like queeromaha.
+// Full default rule set (WCAG A/AA plus best practices).
 
 for (const scheme of ['light', 'dark'] as const) {
     test.describe(`${scheme} scheme`, () => {

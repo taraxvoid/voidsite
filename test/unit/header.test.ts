@@ -128,16 +128,16 @@ describe('scrollBehaviorFor', () => {
 
 describe('switcherLinks', () => {
     const family = buildContexts(
-        { name: 'QueerOmaha', url: 'https://queeromaha.net' },
+        { name: 'Example', url: 'https://example.net' },
         [
             {
                 id: 'net',
-                host: 'queeromaha.net',
+                host: 'example.net',
                 canonical: true,
                 tagline: 'Directory and events',
             },
-            { id: 'org', host: 'queeromaha.org', tagline: 'Resources' },
-            { id: 'dev', host: 'queeromaha.dev' },
+            { id: 'org', host: 'example.org', tagline: 'Resources' },
+            { id: 'dev', host: 'example.dev' },
         ],
     )
     const [net, org] = family
@@ -161,12 +161,12 @@ describe('switcherLinks', () => {
             pathname: '/about',
         })
         expect(links.map((l) => l.href)).toEqual([
-            'https://queeromaha.net/',
-            'https://queeromaha.org/',
-            'https://queeromaha.dev/',
+            'https://example.net/',
+            'https://example.org/',
+            'https://example.dev/',
         ])
         expect(links[0]).toMatchObject({
-            host: 'queeromaha.net',
+            host: 'example.net',
             tagline: 'Directory and events',
         })
     })
@@ -193,6 +193,6 @@ describe('switcherLinks', () => {
     })
 
     it('names the summary after the current host', () => {
-        expect(switcherName(org)).toBe('Switch site, current: queeromaha.org')
+        expect(switcherName(org)).toBe('Switch site, current: example.org')
     })
 })
