@@ -13,20 +13,24 @@ minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
   - emdash
   - "@emdash-cms/*"
-  - undici@7.29.1
 blockExoticSubdeps: true
 # Reviewed 2026-10-20: 3.0.3 is a manual backport (canary tag) by a portabletext
 # maintainer, no provenance; 2.0.18/3.0.1 and latest carry attestations.
 trustPolicyExclude:
   - "@portabletext/toolkit@3.0.3"
 overrides:
-  undici@>=7.0.0 <7.29.1: ^7.29.1
-  undici@>=7.1.0 <7.29.1: ^7.29.1
-  undici@>=7.11.0 <7.29.1: ^7.29.1
-  undici@>=7.15.0 <7.29.1: ^7.29.1
-  undici@>=7.24.1 <7.29.1: ^7.29.1
-  undici@>=7.28.0 <7.29.1: ^7.29.1
+  undici@>=6.0.0 <6.29.1: ^6.29.1
+  undici@>=7.0.0 <7.30.1: ^7.30.1
+  undici@>=8.0.0 <8.12.2: ^8.12.2
   http-cache-semantics@<=4.2.0: ^4.2.1
   source-map-js@>=1.0.0 <1.2.2: ^1.2.2
   sharp@<0.35.5: ^0.35.5
   '@modelcontextprotocol/sdk@>=1.12.0 <1.31.0': ^1.31.0
+  body-parser@>=2.0.0 <2.4.0: ^2.4.0
+  cross-spawn@>=7.0.0 <7.1.1: ^7.1.1
+  dompurify@<3.5.0: ^3.5.0
+  seroval@<=1.6.7: ^1.8.0
+  tar@<8.0.2: ^8.0.2
+  vite@>=8.3.0 <=8.3.2: ^8.3.3
+  ws@>=8.0.0 <8.23.0: ^8.23.0
+  zod@>=4.0.0 <4.6.6: ^4.6.6

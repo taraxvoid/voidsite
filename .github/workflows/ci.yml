@@ -3,7 +3,7 @@ name: CI
 # Validate every change; deploy main to production and each PR to its own
 # Worker Preview (isolated D1/R2/KV, see the `previews` block in wrangler.jsonc).
 #
-# Validation is voidflow's site-ci.yml (aube support landed in 1.0.0-next), so
+# Validation is voidflow's site-ci.yml (with aube support), so
 # the secrets scan, workflow lint (jactionlint + zizmor), lint, check, unit,
 # license and e2e steps are maintained there. Only the Cloudflare preview and
 # deploy jobs live here. main deploys to prod and PRs get previews; there are
@@ -29,7 +29,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read # paths-filter lists PR files through the API
-    uses: taraxvoid/voidflow/.github/workflows/site-ci.yml@48b7f088d8baf831fb8cdd886f6721542ea79426 # v1.0.0-next.1
+    uses: taraxvoid/voidflow/.github/workflows/site-ci.yml@aebef91b0e55af6eb1252fd69a7986c257364464 # v1.14.0
     with:
       package-manager: aube
       # The e2e scripts build for themselves (with a fake Google tag id).
@@ -168,7 +168,7 @@ jobs:
 
       - name: Deploy
         id: deploy
-        uses: taraxvoid/voidflow/actions/cloudflare-deploy@48b7f088d8baf831fb8cdd886f6721542ea79426 # v1.0.0-next.1
+        uses: taraxvoid/voidflow/actions/cloudflare-deploy@aebef91b0e55af6eb1252fd69a7986c257364464 # v1.14.0
         with:
           env: prod
           command: deploy
