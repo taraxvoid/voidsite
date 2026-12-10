@@ -24,8 +24,8 @@ permissions:
   contents: read
 
 jobs:
+  # No `name`: the main ruleset requires the check `validate / Validate`.
   validate:
-    name: Validate
     permissions:
       contents: read
       pull-requests: read # paths-filter lists PR files through the API
