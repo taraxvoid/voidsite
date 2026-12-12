@@ -8,7 +8,7 @@ runs:
     # version in `packageManager` and resolves Node from `devEngines.runtime`
     # in package.json (installing it through mise), so CI can't drift from
     # local development. cache_save_post keeps that Node in the mise cache.
-    - uses: jdx/mise-action@2d8d4cafcbd33be2ea37d2b6f5ad595363d1f1ca # v5.1.1
+    - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
       with:
         cache_save_post: true
 
