@@ -10,3 +10,6 @@ jactionlint = "2.7.2"
 lefthook = "2.3.3"
 # Used by lint:actions (actionlint runs shellcheck on workflow scripts).
 shellcheck = "0.11.0"
+
+[env]
+AUBE_MANAGE_PACKAGE_MANAGER_VERSIONS = "false"
