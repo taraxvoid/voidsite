@@ -1,5 +1,7 @@
 # voidsite
 
+[![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://app.codspeed.io/taraxvoid/voidsite?utm_source=badge)
+
 **A business site built to convert, live on Cloudflare in an afternoon.**
 
 A free, open-source starter that gives a small business a working site with real content structure on day one, laid out so customers and the AI agents shopping for them can find you, trust you and act. Content gets edited in a web admin: no git, no plugins to patch, no server to babysit.
@@ -91,6 +93,7 @@ aube run dev                # http://localhost:4321, admin at /_emdash/admin
 aube run lint               # Biome
 aube run check              # astro check (types)
 aube run test:unit          # Vitest
+aube run bench              # Vitest benchmarks (test/bench), measured by CodSpeed in CI
 aube run test:e2e           # builds with a fake GA id, then Playwright (mobile + desktop, axe)
 aube run test:e2e:editor    # wizard + virtual passkey + signed-in cookie/storage check (wipes local D1)
 aube run test:e2e:gtm       # builds with only a Tag Manager id, runs the consent specs for that path
@@ -108,6 +111,10 @@ The package manager is [aube](https://aube.sh/). `mise.toml` installs it (or `mi
 - Pull request: validate, then `wrangler preview` (open beta) publishes an isolated Preview named after the branch, using the `previews` D1, R2 and KV in `wrangler.jsonc`, and comments its URL on the PR. Previews can't write to production content. If you protect previews with Cloudflare Access, the smoke tests need to send Access headers.
 
 Previews don't auto-provision D1 or KV, so create them once as in setup step 4. Still unverified until the first real run: the preview job's URL extraction (`wrangler preview --json`'s shape isn't documented yet). Check the first PR's job log.
+
+## Benchmarks
+
+`test/bench` benchmarks the code that runs on every request in the Worker: context resolution (`src/middleware.ts`), the JSON-LD built in `Base.astro`, the header wordmark check, and the robots.txt, llms.txt and sitemap routes. The CodSpeed workflow (`.github/workflows/codspeed.yml`) runs `aube run bench` in CPU simulation on every pull request and on `main`, and comments a comparison with `main` on the PR. To measure locally with the [CodSpeed CLI](https://codspeed.io/docs/cli): `codspeed run -m simulation -- aube run bench`.
 
 ## Editing content
 
