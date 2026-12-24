@@ -6,6 +6,8 @@ import {
 } from 'emdash'
 import { Image } from 'emdash/ui'
 import Base from '../../layouts/Base.astro'
+import { postListMarkdown } from '../../lib/markdown'
+import { markdownResponse, prefersMarkdown } from '../../lib/negotiate'
 
 const slug = decodeSlug(Astro.params.slug)
 const termsResult = await getTaxonomyTermsWithCacheHint('category', {
@@ -32,6 +34,20 @@ if (Astro.cache?.enabled) {
     Astro.cache.set(termsResult.cacheHint)
     Astro.cache.set(cacheHint)
 }
+
+if (prefersMarkdown(Astro.request.headers.get('Accept'))) {
+    return markdownResponse(
+        postListMarkdown({
+            title: term.label,
+            url: Astro.url.href,
+            posts,
+            empty: 'No posts in this category yet.',
+            nextCursor,
+        }),
+        Astro.cache,
+    )
+}
+Astro.response.headers.append('Vary', 'Accept')
 ---
 
 <Base title={`${term.label} posts`} description={`Posts in ${term.label}`}>

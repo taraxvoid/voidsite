@@ -3,6 +3,8 @@ import { decodeSlug, getEmDashEntry, getSeoMeta, getSiteSettings } from 'emdash'
 import { PortableText } from 'emdash/ui'
 import Base from '../layouts/Base.astro'
 import { contextSiteName } from '../lib/discovery'
+import { entryMarkdown } from '../lib/markdown'
+import { markdownResponse, prefersMarkdown } from '../lib/negotiate'
 import { resolveStarterSiteIdentity } from '../utils/site-identity'
 
 const slug = decodeSlug(Astro.params.slug)
@@ -30,6 +32,18 @@ const seo = getSeoMeta(page, {
     siteUrl: Astro.url.origin,
     path: Astro.url.pathname.replace(/\/$/, ''),
 })
+
+if (prefersMarkdown(Astro.request.headers.get('Accept'))) {
+    return markdownResponse(
+        entryMarkdown({
+            title: page.data.title,
+            content: page.data.content,
+            url: Astro.url.href,
+        }),
+        Astro.cache,
+    )
+}
+Astro.response.headers.append('Vary', 'Accept')
 ---
 
 <Base
