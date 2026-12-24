@@ -11,5 +11,13 @@
             "!emdash-env.d.ts",
             "!worker-configuration.d.ts"
         ]
-    }
+    },
+    "overrides": [
+        {
+            "includes": ["test/e2e/**"],
+            "linter": {
+                "rules": { "performance": { "useDomNodeTextContent": "off" } }
+            }
+        }
+    ]
 }
