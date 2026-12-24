@@ -111,6 +111,14 @@ export function inlineWordmark(source: string): string {
 }
 
 /**
+ * Checked markup by file contents. The files are bundled at build time, so
+ * one pass per Worker isolate is enough. Keyed by contents, not path or the
+ * `files` object: SiteHeader rebuilds that object on every render, and an
+ * edited file in dev must not serve its old markup.
+ */
+const inlined = new Map<string, string>()
+
+/**
  * The header's wordmark markup: '' when none is configured, otherwise the
  * configured file from the bundled `files` (keyed like '/src/brand/x.svg'),
  * inlined. A configured file that isn't there fails the build rather than
@@ -127,5 +135,10 @@ export function resolveWordmark(
             `header.wordmark: ${path} not found; put the file under /src/brand/`,
         )
     }
-    return inlineWordmark(file)
+    let markup = inlined.get(file)
+    if (markup === undefined) {
+        markup = inlineWordmark(file)
+        inlined.set(file, markup)
+    }
+    return markup
 }
