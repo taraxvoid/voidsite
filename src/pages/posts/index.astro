@@ -2,6 +2,8 @@
 import { getEmDashCollection, getTermsForEntries } from 'emdash'
 import { Image } from 'emdash/ui'
 import Base from '../../layouts/Base.astro'
+import { postListMarkdown } from '../../lib/markdown'
+import { markdownResponse, prefersMarkdown } from '../../lib/negotiate'
 
 const cursor = Astro.url.searchParams.get('cursor') || undefined
 const {
@@ -26,6 +28,20 @@ const postsWithTags = posts.map((post) => ({
     post,
     tags: tagsByEntry.get(post.data.id) ?? [],
 }))
+
+if (prefersMarkdown(Astro.request.headers.get('Accept'))) {
+    return markdownResponse(
+        postListMarkdown({
+            title: 'Posts',
+            url: Astro.url.href,
+            posts,
+            empty: 'No posts yet.',
+            nextCursor,
+        }),
+        Astro.cache,
+    )
+}
+Astro.response.headers.append('Vary', 'Accept')
 ---
 
 <Base title="All Posts">

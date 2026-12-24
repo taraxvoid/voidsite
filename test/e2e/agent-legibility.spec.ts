@@ -65,3 +65,32 @@ for (const path of paths) {
         expect(business?.url).toBeTruthy()
     })
 }
+
+// Content pages answer Accept: text/markdown from the stored content
+// (src/lib/markdown.ts). The e2e database has no posts, so the block
+// rendering is covered by test/unit/markdown.test.ts.
+test.describe('markdown for agents', () => {
+    for (const path of ['/', '/posts']) {
+        test(`${path} is markdown when asked for`, async ({ request }) => {
+            const res = await request.get(path, {
+                headers: { Accept: 'text/markdown, text/html;q=0.9' },
+            })
+            expect(res.status()).toBe(200)
+            expect(res.headers()['content-type']).toBe(
+                'text/markdown; charset=utf-8',
+            )
+            expect(res.headers().vary).toMatch(/\baccept\b/i)
+            const body = await res.text()
+            expect(body).toMatch(/^# \S/)
+            expect(body).not.toContain('<html')
+        })
+
+        test(`${path} is HTML otherwise`, async ({ request }) => {
+            for (const Accept of ['*/*', 'text/html, text/markdown;q=0.5']) {
+                const res = await request.get(path, { headers: { Accept } })
+                expect(res.headers()['content-type']).toContain('text/html')
+                expect(res.headers().vary).toMatch(/\baccept\b/i)
+            }
+        })
+    }
+})

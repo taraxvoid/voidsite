@@ -20,6 +20,7 @@ AI assistants answer "who does X near me" from what their crawlers can read. voi
 
 - Every AI search and assistant crawler (OAI-SearchBot, ChatGPT-User, Claude-SearchBot, PerplexityBot and more) is allowed. Only crawlers that collect training data are refused, and that's one setting to flip.
 - Pages are server-rendered, so agents read them without running JavaScript.
+- Posts, pages and post lists answer `Accept: text/markdown` with markdown made from the stored content, on any Cloudflare plan. (Cloudflare's own Markdown for Agents converts the HTML of every page, and needs a Pro plan or higher.)
 - Nothing carries `noindex` or `nosnippet`, so pages stay eligible for AI answers.
 
 ### Described to agents, reachable by people
