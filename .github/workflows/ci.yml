@@ -4,7 +4,7 @@ name: CI
 # Worker Preview (isolated D1/R2/KV, see the `previews` block in wrangler.jsonc).
 #
 # Validation is voidflow's site-ci.yml (with aube support), so
-# the secrets scan, workflow lint (jactionlint + zizmor), lint, check, unit,
+# the secrets scan, workflow lint (arbitre + zizmor), lint, check, unit,
 # license and e2e steps are maintained there. Only the Cloudflare preview and
 # deploy jobs live here. main deploys to prod and PRs get previews; there are
 # no other environment branches.

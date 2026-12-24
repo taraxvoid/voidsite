@@ -3,12 +3,12 @@
 # (aube re-execs it); this only bootstraps aube, so keep the two in step.
 # Node comes from devEngines.runtime (aube resolves it, mise downloads it).
 aube = "2.12.1"
-# Used by the pre-commit hook (scripts/lint-actions.sh). jactionlint matches
-# the version CI downloads; shellcheck is what jactionlint runs on `run:` steps.
-jactionlint = "2.7.2"
+# Used by the pre-commit hook (scripts/lint-actions.sh). arbitre is
+# the renamed jactionlint (v3+); shellcheck is what arbitre runs on `run:` steps.
+arbitre = "3.1.0"
 # Git hooks (lefthook.yml); the hook set itself comes from voidflow.
 lefthook = "2.3.3"
-# Used by lint:actions (actionlint runs shellcheck on workflow scripts).
+# Used by lint:actions (arbitre runs shellcheck on workflow scripts).
 shellcheck = "0.12.0"
 
 [env]
