@@ -1,8 +1,20 @@
 ---
 const options = [
-    { value: 'system', label: 'System' },
-    { value: 'light', label: 'Light' },
-    { value: 'dark', label: 'Dark' },
+    {
+        value: 'system',
+        label: 'System',
+        icon: 'M2 3h12v8H2zM5.5 14h5M8 11v3',
+    },
+    {
+        value: 'light',
+        label: 'Light',
+        icon: 'M8 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6M8 1v1M8 14v1M1 8h1M14 8h1M3 3l.7.7M12.3 12.3l.7.7M13 3l-.7.7M3.7 12.3L3 13',
+    },
+    {
+        value: 'dark',
+        label: 'Dark',
+        icon: 'M13.5 9.5A6 6 0 0 1 6.5 2.5A6 6 0 1 0 13.5 9.5z',
+    },
 ]
 ---
 
@@ -14,7 +26,22 @@ const options = [
         options.map((o) => (
             <label>
                 <input type="radio" name="theme" value={o.value} />
-                {o.label}
+                {/* Shown instead of the text in a phone-width header. */}
+                <svg
+                    class="theme-toggle-icon"
+                    aria-hidden="true"
+                    viewBox="0 0 16 16"
+                    width="16"
+                    height="16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+                    <path d={o.icon} />
+                </svg>
+                <span class="theme-toggle-text">{o.label}</span>
             </label>
         ))
     }

@@ -32,6 +32,10 @@ test.describe('interactive states', () => {
     }) => {
         await page.goto('/privacy')
         await page.getByRole('radio', { name: 'Dark', exact: true }).check()
+        // The toggle fades between colors; mid-fade contrast is not a finding.
+        await page.evaluate(() =>
+            Promise.allSettled(document.getAnimations().map((a) => a.finished)),
+        )
         const { violations } = await new AxeBuilder({ page }).analyze()
         expect(violations.map((v) => v.id)).toEqual([])
     })

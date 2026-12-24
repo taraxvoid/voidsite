@@ -57,7 +57,8 @@ export const siteConfig = {
         /**
          * Optional square brand mark (a path under public/, e.g.
          * '/mark.svg', or a URL) shown before the logo or site name. With a
-         * mark, condensing slides the wordmark away and keeps the mark alone;
+         * mark, condensing slides the wordmark away behind it and keeps the
+         * mark (plus the context's `label`, if any: "TXV" + ".net");
          * without one, the logo or name just gets smaller.
          */
         mark: '',
