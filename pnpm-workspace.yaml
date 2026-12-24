@@ -1,3 +1,7 @@
+# @astrojs/cloudflare imports prismjs without declaring it.
+disableGlobalVirtualStoreForPackages:
+  - "@astrojs/cloudflare"
+
 # Read by aube (the file keeps pnpm's name; aube honours the same keys).
 # Build scripts: allow only what each runtime needs; rest false so
 # strictDepBuilds passes.
