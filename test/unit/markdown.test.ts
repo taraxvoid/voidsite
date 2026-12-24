@@ -259,6 +259,18 @@ describe('other blocks', () => {
         ).toBe('Hi & bye\n\n\\*')
     })
 
+    test('raw HTML cannot leave a tag behind', () => {
+        const html = (value: string) => md({ _type: 'htmlBlock', html: value })
+        expect(html('a <scr<script>x</script>ipt>b')).not.toContain('<script')
+        expect(html('&lt;b&gt; is a tag')).toBe('\\<b> is a tag')
+        expect(html('kept <!-- never closed <p>gone</p>')).toBe('kept')
+        expect(html('kept <script>never closed')).toBe('kept')
+    })
+
+    test('a line break in a list item keeps its indent', () => {
+        expect(md(item('a\nb', 'number'))).toBe('1. a\\\n   b')
+    })
+
     test('unknown blocks and malformed input are left out, not dumped', () => {
         expect(md({ _type: 'newsletterSignup', secret: 'x' })).toBe('')
         expect(md(null, 'text', 3, { _type: 'image' }, { _type: 'code' })).toBe(

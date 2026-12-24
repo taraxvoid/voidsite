@@ -48,6 +48,11 @@ export function escapeMarkdown(text: string): string {
     )
 }
 
+// Both take text that is already escaped, so its own backslashes are safe.
+const escapePipes = (escaped: string) => escaped.split('|').join('\\|')
+const hardBreaks = (escaped: string, indent = '') =>
+    escaped.split('\n').join(`\\\n${indent}`)
+
 const oneLine = (text: string) => text.replace(/\s*\n\s*/g, ' ').trim()
 
 /** Backticks one longer than any run inside `code`. */
@@ -168,13 +173,15 @@ function table(node: Json, base: string): string {
         let x = 0
         for (const cell of records(row.cells)) {
             while (grid[y]?.[x] !== undefined) x++
-            const text = oneLine(
-                renderInline(
-                    cell.content,
-                    [...records(cell.markDefs), ...records(node.markDefs)],
-                    base,
+            const text = escapePipes(
+                oneLine(
+                    renderInline(
+                        cell.content,
+                        [...records(cell.markDefs), ...records(node.markDefs)],
+                        base,
+                    ),
                 ),
-            ).replace(/\|/g, '\\|')
+            )
             const colspan = Math.max(1, Number(cell.colspan) || 1)
             const rowspan = Math.max(1, Number(cell.rowspan) || 1)
             // Markdown has no spans: text in the first cell, the rest empty.
@@ -207,22 +214,32 @@ const ENTITIES: Record<string, string> = {
     nbsp: ' ',
 }
 
-/** The readable text of a raw HTML block, one paragraph per block element. */
+// Comments and elements with no readable text (to their end, or the end of
+// the block when unclosed), then any other tag.
+const HTML_MARKUP =
+    /<!--[\s\S]*?(?:-->|$)|<(script|style|template)\b[\s\S]*?(?:<\/\1\s*>|$)|<\/?([a-z][a-z0-9-]*)\b[^>]*>/gi
+
+const HTML_BLOCKS = /^(?:p|div|h[1-6]|ul|ol|li|table|tr|br|section)$/i
+
+/**
+ * The readable text of a raw HTML block, one paragraph per block element.
+ * One pass that collects the text between markup, so removing one tag can't
+ * put another together. What is left is escaped, `<` included.
+ */
 function htmlText(html: string): string {
-    const text = html
-        .replace(/<!--[\s\S]*?-->/g, '')
-        .replace(/<(script|style|template)\b[\s\S]*?<\/\1\s*>/gi, '')
-        .replace(/\s+/g, ' ')
-        .replace(
-            /<\/?(?:p|div|h[1-6]|ul|ol|li|table|tr|br|section)\b[^>]*>/gi,
-            '\n',
-        )
-        .replace(/<[^>]*>/g, '')
+    let text = ''
+    let end = 0
+    for (const match of html.matchAll(HTML_MARKUP)) {
+        text += html.slice(end, match.index).replace(/\s+/g, ' ')
+        if (HTML_BLOCKS.test(match[2] ?? '')) text += '\n'
+        end = match.index + match[0].length
+    }
+    text += html.slice(end).replace(/\s+/g, ' ')
+    return text
         .replace(
             /&(amp|lt|gt|quot|apos|nbsp);/g,
             (_, name) => ENTITIES[name] as string,
         )
-    return text
         .split('\n')
         .map((paragraph) => escapeMarkdown(paragraph.trim()))
         .filter(Boolean)
@@ -244,7 +261,7 @@ function renderBlock(node: Json, base: string): string {
             if (heading)
                 return `${'#'.repeat(Number(heading[1]))} ${oneLine(text)}`
             // A line break inside a paragraph is a hard break.
-            const broken = text.replace(/\n/g, '\\\n')
+            const broken = hardBreaks(text)
             return node.style === 'blockquote' ? quote(broken) : broken
         }
         case 'code': {
@@ -343,9 +360,9 @@ function renderList(items: Json[], base: string): string {
             .map((parent) => parent.indent)
             .join('')
         current.indent = ' '.repeat(marker.length)
-        const text = renderInline(item.children, item.markDefs, base).replace(
-            /\n/g,
-            `\\\n${outer}${current.indent}`,
+        const text = hardBreaks(
+            renderInline(item.children, item.markDefs, base),
+            `${outer}${current.indent}`,
         )
         lines.push(`${outer}${marker}${text}`.trimEnd())
     }
