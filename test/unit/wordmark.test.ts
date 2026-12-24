@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import { inlineWordmark, resolveWordmark } from '../../src/lib/wordmark'
 
 const svg = (attrs = '', body = '<path d="M0 0h10v10H0z"/>') =>
@@ -180,5 +180,32 @@ describe('resolveWordmark', () => {
         expect(() =>
             resolveWordmark(fixtures, '/test/fixtures/brand/nope.svg'),
         ).toThrow(/nope\.svg not found/)
+    })
+
+    test('checks a file once, however often the header renders', () => {
+        const file = svg('', '<path d="M1 1h2v2H1z"/>')
+        const checks = vi.spyOn(String.prototype, 'matchAll')
+        try {
+            // A new object each time, as import.meta.glob gives SiteHeader.
+            const first = resolveWordmark({ '/a.svg': file }, '/a.svg')
+            const second = resolveWordmark({ '/a.svg': file }, '/a.svg')
+            expect(second).toBe(first)
+            expect(checks).toHaveBeenCalledTimes(1)
+        } finally {
+            checks.mockRestore()
+        }
+    })
+
+    test('an edited file at the same path is not served from the cache', () => {
+        const before = svg('', '<path d="M3 3h1v1H3z"/>')
+        const after = svg('', '<path d="M4 4h1v1H4z"/>')
+        resolveWordmark({ '/a.svg': before }, '/a.svg')
+        expect(resolveWordmark({ '/a.svg': after }, '/a.svg')).toContain('M4 4')
+    })
+
+    test('a refused file is refused every time', () => {
+        const files = { '/a.svg': svg('', '<script>x()</script>') }
+        expect(() => resolveWordmark(files, '/a.svg')).toThrow(/script/)
+        expect(() => resolveWordmark(files, '/a.svg')).toThrow(/script/)
     })
 })
