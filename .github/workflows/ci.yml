@@ -16,9 +16,12 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# No top-level concurrency: site-ci.yml declares the same group name
-# (ci-<workflow>-<ref>), and a caller and callee sharing one group cancel each
-# other, so validate never starts. Preview and deploy set their own below.
+# A new push to a PR cancels its older run; runs on main wait for each other.
+# "-caller": in site-ci.yml github.workflow is this workflow's name, and a
+# caller and callee sharing one group cancel each other.
+concurrency:
+  group: ${{ github.workflow }}-caller-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -86,12 +89,13 @@ jobs:
           PREVIEW_ENCRYPTION_KEY: ${{ secrets.PREVIEW_EMDASH_ENCRYPTION_KEY }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
+          set -o pipefail
           secrets_file="$RUNNER_TEMP/preview-secrets.env"
+          trap 'rm -f "$secrets_file"' EXIT
           (umask 077; printf 'EMDASH_ENCRYPTION_KEY=%s\n' "$PREVIEW_ENCRYPTION_KEY" > "$secrets_file")
           aube exec wrangler preview --json \
             --message "PR #$PR_NUMBER" --secrets-file "$secrets_file" \
             | tee "$RUNNER_TEMP/preview.json"
-          rm -f "$secrets_file"
           # The JSON shape isn't documented yet: take the first https URL.
           url=$(jq -r '[.. | strings | select(test("^https://"))] | first // empty' "$RUNNER_TEMP/preview.json")
           echo "url=$url" >> "$GITHUB_OUTPUT"
