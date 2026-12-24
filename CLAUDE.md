@@ -16,6 +16,7 @@ aube run test:unit          # vitest: test/unit and test/pages
 aube run test:e2e           # builds with PUBLIC_GA_MEASUREMENT_ID=G-E2ETEST123, then playwright
 aube run test:e2e:editor    # signed-in editor: wizard + virtual passkey, verifies cookies/storage vs the privacy page
 aube run test:e2e:gtm       # same consent specs against a Tag-Manager-only build
+aube run init-site <domain> # fill a fresh copy's placeholders (src/lib/init-site.ts)
 aube run check:placeholders # deploy gate: template placeholders must be replaced
 aube run check:licenses     # fails on GPL/AGPL etc.; one reviewed exception, see the script
 aube run test:push          # lint + check + unit + e2e (pre-push hook)

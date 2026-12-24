@@ -55,10 +55,15 @@ Privacy, terms and accessibility pages are generated from one config file, and t
 
 Click **Use this template** on GitHub. Then, in your copy:
 
-1. **Names.** Rename `voidsite` in `package.json`, and in `wrangler.jsonc` (Worker, D1 and R2 names, both top level and `previews`).
-2. **Public origin.** Set `vars.EMDASH_SITE_URL` in `wrangler.jsonc` to the production URL. Emdash refuses production setup without it and derives the passkey's relying-party id from it, so with the placeholder value passkeys fail with a "Security error". CI's deploy job refuses to run while `example.com` is still there. The shared preview database also needs its own one-time setup wizard run, on a Preview that has a real origin.
-3. **Site details.** Edit `src/site.config.ts`: name, URL, legal entity, contact and privacy emails, jurisdiction, and the legal pages' review date. That file drives the footer and every legal page.
-4. **Cloudflare resources.** One-time, from the project directory:
+1. **Set it up for your domain.** This asks for the site's name, legal entity, emails and jurisdiction, and fills them in (`--help` lists the flags for doing it without questions):
+   ```fish
+   aube install
+   aube run init-site mysite.org
+   ```
+   It names the package, Worker, D1 and R2 after the domain, sets the public origin, writes a local encryption key to `.env`, and prints the Cloudflare and GitHub commands for steps 4 to 6. It never touches either account itself.
+2. **Public origin.** `vars.EMDASH_SITE_URL` in `wrangler.jsonc` must stay the production URL. Emdash refuses production setup without it and derives the passkey's relying-party id from it, so with the wrong value passkeys fail with a "Security error". CI's deploy job refuses to run while `example.com` is still there. The shared preview database also needs its own one-time setup wizard run, on a Preview that has a real origin.
+3. **Site details.** Look over `src/site.config.ts` and fill in the optional parts: business details, contact form, newsletter. That file drives the footer and every legal page.
+4. **Cloudflare resources.** One-time, from the project directory (with your site's name in place of `voidsite`):
    ```fish
    aube exec wrangler login
    aube exec wrangler d1 create voidsite-preview        # copy its id into previews.d1_databases
@@ -72,7 +77,7 @@ Click **Use this template** on GitHub. Then, in your copy:
    For mail (Emdash sign-in links and invites, the contact form), onboard the domain of `mailFrom` in `site.config.ts` with Cloudflare Email Sending in the dashboard. Until it is accepted, Cloudflare rejects every message; the `EMAIL` binding in `wrangler.jsonc` needs no other setup or API key.
 5. **Encryption key.** Emdash needs `EMDASH_ENCRYPTION_KEY` (it encrypts plugin secrets and checks it at startup). Generate one per environment with Emdash's own tool; never reuse or commit it:
    ```fish
-   aube exec emdash secrets generate --write .env      # local dev (.env is gitignored)
+   aube exec emdash secrets generate --write .env      # local dev (.env is gitignored; init-site did this)
    aube exec emdash secrets generate                   # prints a key; then:
    aube exec wrangler secret put EMDASH_ENCRYPTION_KEY # production, paste the key
    ```
@@ -80,7 +85,7 @@ Click **Use this template** on GitHub. Then, in your copy:
 6. **GitHub.** Add the repository secret `CLOUDFLARE_API_TOKEN` (Workers, D1, R2 edit) and the variable `CLOUDFLARE_ACCOUNT_ID`. Add a second key as secret `PREVIEW_EMDASH_ENCRYPTION_KEY` for previews. Create an environment named `prod` (add required reviewers if you want a gate).
 7. **Analytics (optional).** Set repository *variables*: `PUBLIC_POSTHOG_PROJECT_TOKEN` (and `PUBLIC_POSTHOG_HOST`), and/or `PUBLIC_GA_MEASUREMENT_ID` (`G-…`) or `PUBLIC_GTM_ID` (`GTM-…`). If both a GA4 id and a GTM id are set, GTM wins, because GA4 normally lives inside the container. The banner, footer "Cookie settings" link, privacy wording and sub-processor list appear automatically when a Google tag is set. In Google Analytics keep Google signals and ad personalization off, and if you use GTM, make sure every tag respects Consent Mode.
 8. **Dependency scanning.** Install the [Socket](https://socket.dev/blog/introducing-pnpm-support) GitHub App on the repository; it analyses `pnpm-lock.yaml`. (Socket documents no local scanner for pnpm lockfiles, unlike Bun's.) `pnpm-workspace.yaml` (read by aube) already holds new releases back for a day (`minimumReleaseAge`).
-9. **First run.** `aube install`, `aube run dev`, open `/_emdash/admin`, and finish the setup wizard (this creates the first admin passkey and seeds demo content). Invite editors from the admin.
+9. **First run.** `aube run dev`, open `/_emdash/admin`, and finish the setup wizard (this creates the first admin passkey and seeds demo content). Invite editors from the admin.
 10. **Site title.** In the setup wizard, use the same site title as `name` in `site.config.ts`: the page `<title>`, JSON-LD and social tags come from Emdash's settings, while the legal copy uses `site.config.ts`.
 11. **Cookies and storage.** `aube run test:e2e:editor` signs in with a virtual passkey and checks that an editor gets exactly `astro-session` and `__em_d1_bookmark` (session, HttpOnly) plus the `emdash-editor` and `emdash-toolbar-labels` storage keys, that the privacy page names them, and that visitors get nothing. Two entries on the privacy page can't be exercised that way and come from Emdash's source: `emdash_oauth_csrf` (only during external-provider sign-in) and `emdash-toolbar-dismissed` (only after dismissing the toolbar). Re-run this after upgrading Emdash.
 
