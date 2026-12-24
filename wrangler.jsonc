@@ -2,11 +2,10 @@
     "$schema": "node_modules/wrangler/config-schema.json",
     "name": "voidsite",
     "main": "./src/worker.ts",
-    "compatibility_date": "2026-02-24",
+    "compatibility_date": "2026-11-17",
     "observability": {
         "enabled": true
     },
-    "compatibility_flags": ["nodejs_compat"],
     "preview_urls": true,
     // Emdash refuses production setup without its public origin, and derives
     // the passkey relying-party id from it. Set it to the production URL.
