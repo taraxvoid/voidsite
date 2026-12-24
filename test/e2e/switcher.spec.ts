@@ -113,15 +113,24 @@ test('summary and brand are at least 44px hit targets', async ({ page }) => {
 test.describe('condensed, with a mark', () => {
     test.use({ reducedMotion: 'reduce' })
 
-    test('keeps the mark and the chevron, and the label slides away', async ({
+    test('the wordmark slides away and the label docks against the mark', async ({
         page,
     }) => {
         await openTall(page, '/?context=labs')
         await condense(page)
         await expect(page.locator('.brand-mark')).toBeVisible()
         await expect(page.locator('.switcher-chevron')).toBeVisible()
-        await expect(page.locator('.switcher-label')).toHaveCSS('opacity', '0')
         await expect(page.locator('.lockup-divider')).toHaveCSS('opacity', '0')
+        // "TXV" + ".net": the label reads as the end of the mark.
+        const label = page.locator('.switcher-label')
+        await expect(label).toBeVisible()
+        await expect(page.locator('.brand-wordmark')).toHaveCSS('width', '0px')
+        const mark = await page.locator('.brand-mark').boundingBox()
+        const gap =
+            ((await label.boundingBox())?.x ?? 0) -
+            ((mark?.x ?? 0) + (mark?.width ?? 0))
+        expect(gap).toBeGreaterThanOrEqual(0)
+        expect(gap).toBeLessThan(6)
         const box = await summary(page).boundingBox()
         expect(box?.width).toBeGreaterThanOrEqual(44)
         expect(box?.height).toBeGreaterThanOrEqual(44)

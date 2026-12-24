@@ -36,9 +36,14 @@ const wordmarkSvg = resolveWordmark(wordmarkFiles, wordmark)
 {/*
   With header.condense on, the header sticks to the top; the script below
   shrinks it while scrolling down and restores it on the way back up. With a
-  `mark`, the wordmark slides away and only the mark stays, and the mark then
-  scrolls back to the top instead of going home. JS off: a sticky header
-  whose logo links home.
+  `mark`, the wordmark slides left behind it and only the mark stays, and the
+  mark then scrolls back to the top instead of going home. JS off: a sticky
+  header whose logo links home.
+
+  Only the lockup and the spacing change. Links and buttons are in view in
+  both states and never change rows: on phones the lockup has the first row
+  to itself, so its width can't push them around. If a site's links no longer
+  fit one row on a phone, test/e2e/header.spec.ts fails: change the design.
 
   Shrinking never moves the page: the outer <header> keeps the full-size
   height (min-block-size, set by the script), the visible bar inside it
@@ -47,8 +52,8 @@ const wordmarkSvg = resolveWordmark(wordmarkFiles, wordmark)
   With two or more contexts (W10), the lockup reads [mark][wordmark] | [label v]:
   the label opens a <details> switcher listing every context's home. It is a
   disclosure, not a menu, so it works without JS; the script adds Escape and
-  outside-click to close it. Condensed with a mark, the wordmark, divider and
-  label slide away and the chevron stays beside the mark.
+  outside-click to close it. Condensed with a mark, the wordmark and divider
+  slide away and the label docks against the mark ("TXV" + ".net").
 */}
 <header
     class="site-header"
@@ -94,9 +99,7 @@ const wordmarkSvg = resolveWordmark(wordmarkFiles, wordmark)
                             <details class="switcher" data-switcher>
                                 <summary aria-label={switcherName(context)}>
                                     <span class="switcher-label">
-                                        <span class="switcher-label-inner">
-                                            {context.label || context.name}
-                                        </span>
+                                        {context.label || context.name}
                                     </span>
                                     <svg
                                         class="switcher-chevron"
@@ -139,22 +142,23 @@ const wordmarkSvg = resolveWordmark(wordmarkFiles, wordmark)
                     )
                 }
             </div>
-            {
-                menu?.items.map((item) => (
-                    <a
-                        href={item.url}
-                        target={item.target}
-                        rel={
-                            item.target === '_blank'
-                                ? 'noopener noreferrer'
-                                : undefined
-                        }
-                    >
-                        {item.label}
-                    </a>
-                ))
-            }
-            <span class="spacer"></span>
+            <div class="header-links">
+                {
+                    menu?.items.map((item) => (
+                        <a
+                            href={item.url}
+                            target={item.target}
+                            rel={
+                                item.target === '_blank'
+                                    ? 'noopener noreferrer'
+                                    : undefined
+                            }
+                        >
+                            {item.label}
+                        </a>
+                    ))
+                }
+            </div>
             <div class="header-actions">
                 <slot name="actions" />
                 <ThemeToggle />
@@ -202,28 +206,29 @@ const wordmarkSvg = resolveWordmark(wordmarkFiles, wordmark)
         let state = INITIAL_HEADER_STATE;
         let queued = false;
 
-        // Keep the outer header at the full-size height, measured only once
-        // the bar has finished animating back to full size.
-        function reserveFullHeight() {
-            if (!header || !bar || state.condensed) return;
+        let settling = false;
+
+        // Measure only once the bar has stopped animating. The offset keeps
+        // anchors and focused elements out from under the bar; setting it
+        // restyles the whole page, too much work for every frame. At full
+        // size, the outer header also reserves the height.
+        function settle() {
+            if (!header || !bar || settling) return;
             const running = bar.getAnimations({ subtree: true });
             if (running.length > 0) {
-                Promise.allSettled(running.map((a) => a.finished)).then(
-                    reserveFullHeight,
-                );
+                settling = true;
+                Promise.allSettled(running.map((a) => a.finished)).then(() => {
+                    settling = false;
+                    settle();
+                });
                 return;
             }
-            header.style.minBlockSize = `${bar.getBoundingClientRect().height}px`;
+            const height = `${bar.getBoundingClientRect().height}px`;
+            root.style.setProperty("--site-header-offset", height);
+            if (!state.condensed) header.style.minBlockSize = height;
         }
 
-        // Anchors and focused elements must not end up under the bar.
-        new ResizeObserver(() => {
-            root.style.setProperty(
-                "--site-header-offset",
-                `${bar.getBoundingClientRect().height}px`,
-            );
-            reserveFullHeight();
-        }).observe(bar);
+        new ResizeObserver(settle).observe(bar);
 
         function render() {
             queued = false;
@@ -235,14 +240,11 @@ const wordmarkSvg = resolveWordmark(wordmarkFiles, wordmark)
             }
             // Measure while the bar is still full size (it may never have
             // been measured, e.g. when the page opened scrolled down).
-            if (next.condensed) reserveFullHeight();
+            if (next.condensed) settle();
             state = next;
             header?.toggleAttribute("data-condensed", state.condensed);
             if (state.condensed) brand?.setAttribute("aria-label", "Back to top");
-            else {
-                brand?.removeAttribute("aria-label");
-                reserveFullHeight();
-            }
+            else brand?.removeAttribute("aria-label");
         }
 
         window.addEventListener(

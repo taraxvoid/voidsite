@@ -123,15 +123,18 @@ a {
     z-index: 1;
 }
 
-/* A grid track collapses smoothly to zero width (1fr -> 0fr). */
+/* A grid track collapses smoothly to zero width (1fr -> 0fr). The wordmark
+   keeps its own width and hangs from the track's right edge, so it slides
+   left out of view behind the mark instead of being wiped from the right. */
 .brand-wordmark {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-x: clip;
 }
 
 .brand-wordmark-inner {
-    min-inline-size: 0;
-    overflow: hidden;
+    justify-self: end;
+    inline-size: max-content;
     white-space: nowrap;
 }
 
@@ -143,6 +146,7 @@ a {
 }
 
 .site-header[data-condensed] .site-header-bar nav {
+    row-gap: 0.125rem;
     padding-block: 0.25rem;
 }
 
@@ -177,7 +181,7 @@ a {
     margin-block: 0;
 }
 
-.site-header[data-condensed]:not([data-has-mark]) .brand {
+.site-header[data-condensed]:not([data-has-mark]) .lockup {
     font-size: 0.9rem;
 }
 
@@ -186,27 +190,41 @@ a {
 }
 
 .site-header[data-condensed][data-has-mark] .brand-wordmark {
-    grid-template-columns: 0fr;
-    opacity: 0;
-    translate: -1rem 0;
+    grid-template-columns: minmax(0, 0fr);
 }
 
-.site-header[data-condensed] .theme-toggle label {
-    padding-block: 0.1rem;
-}
-
+/* One duration and curve for every part, so the lockup, the links beside it
+   and the bar's height move as one. */
 @media (prefers-reduced-motion: no-preference) {
-    .site-header[data-condense] :is(nav, .brand, .brand-mark, .brand-logo) {
-        transition-duration: 0.2s;
-        transition-timing-function: ease-out;
+    .site-header[data-condense]
+        :is(
+            nav,
+            .lockup,
+            .lockup-divider,
+            .brand,
+            .brand-mark,
+            .brand-logo,
+            .brand-wordmark,
+            .switcher > summary
+        ) {
+        transition-duration: 0.35s;
+        transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     }
 
     .site-header[data-condense] nav {
-        transition-property: padding;
+        transition-property: padding, row-gap;
+    }
+
+    .site-header[data-condense] .lockup {
+        transition-property: gap, font-size;
+    }
+
+    .site-header[data-condense] .lockup-divider {
+        transition-property: inline-size, opacity;
     }
 
     .site-header[data-condense] .brand {
-        transition-property: gap, font-size;
+        transition-property: gap;
     }
 
     .site-header[data-condense] :is(.brand-mark, .brand-logo) {
@@ -214,10 +232,11 @@ a {
     }
 
     .site-header[data-condense] .brand-wordmark {
-        transition:
-            grid-template-columns 0.2s ease-out,
-            opacity 0.15s,
-            translate 0.2s ease-out;
+        transition-property: grid-template-columns;
+    }
+
+    .site-header[data-condense] .switcher > summary {
+        transition-property: padding;
     }
 }
 
@@ -230,6 +249,8 @@ a {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
+    /* Whole-pixel glyph widths would make the shrinking name stutter. */
+    text-rendering: geometricPrecision;
 }
 
 .site-header[data-has-switcher] .brand {
@@ -272,15 +293,7 @@ a {
     outline-offset: 2px;
 }
 
-/* Same collapse as the wordmark: a grid track going 1fr to 0fr. */
 .switcher-label {
-    display: grid;
-    grid-template-columns: 1fr;
-}
-
-.switcher-label-inner {
-    min-inline-size: 0;
-    overflow: hidden;
     white-space: nowrap;
 }
 
@@ -302,6 +315,7 @@ a {
     margin: 0;
     padding: 0.25rem;
     list-style: none;
+    font-size: 1rem;
     background: var(--bg);
     border: 1px solid var(--border);
     border-radius: 0.5rem;
@@ -346,28 +360,11 @@ a {
     opacity: 0;
 }
 
-.site-header[data-condensed][data-has-mark] .switcher-label {
-    grid-template-columns: 0fr;
-    opacity: 0;
+.site-header[data-condensed][data-has-mark] .switcher > summary {
+    padding-inline-start: 0.125rem;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .site-header[data-condense] .lockup {
-        transition: gap 0.2s ease-out;
-    }
-
-    .site-header[data-condense] .lockup-divider {
-        transition:
-            inline-size 0.2s ease-out,
-            opacity 0.15s;
-    }
-
-    .site-header[data-condense] .switcher-label {
-        transition:
-            grid-template-columns 0.2s ease-out,
-            opacity 0.15s;
-    }
-
     .switcher-chevron {
         transition: rotate 0.15s ease-out;
     }
@@ -391,15 +388,44 @@ a {
     padding: 0.75rem 1rem;
 }
 
-.site-header nav .spacer {
-    margin-inline-start: auto;
+.site-header nav {
+    flex-wrap: nowrap;
+}
+
+.lockup,
+.header-actions {
+    flex: none;
+}
+
+/* Too many links wrap inside their own box rather than run off the page. */
+.header-links {
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    min-inline-size: 0;
+}
+
+.header-links a {
+    white-space: nowrap;
 }
 
 .header-actions {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
+}
+
+/* Phones: the lockup gets a row of its own, links and buttons share the
+   next, so condensing the lockup never moves a link to another row. */
+@media (width < 48rem) {
+    .site-header nav {
+        flex-wrap: wrap;
+    }
+
+    .lockup {
+        flex: 0 0 100%;
+    }
 }
 
 main,
@@ -452,6 +478,30 @@ main,
     border: 1px solid var(--border);
     border-radius: 999px;
     cursor: pointer;
+}
+
+.theme-toggle-icon {
+    display: none;
+}
+
+@media (width < 48rem) {
+    .site-header .theme-toggle label {
+        padding: 0.5rem;
+    }
+
+    .site-header .theme-toggle-icon {
+        display: block;
+    }
+
+    /* Out of sight, still the radio's accessible name. */
+    .site-header .theme-toggle-text {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
 }
 
 .theme-toggle input {
