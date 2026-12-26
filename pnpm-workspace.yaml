@@ -39,3 +39,6 @@ overrides:
   vite@>=8.3.0 <=8.3.2: ^8.3.3
   ws@>=8.0.0 <8.23.0: ^8.23.0
   zod@>=4.0.0 <4.6.6: ^4.6.6
+  css-select>css-what: 8.1.0
+  svgo>css-what: 8.1.0
+  "@emdash-cms/gutenberg-to-portable-text>parse5": 8.1.1
