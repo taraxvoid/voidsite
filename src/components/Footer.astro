@@ -20,7 +20,7 @@ const links = [
 <footer class="site-footer">
     <div class="footer-inner">
         <span>&copy; {new Date().getFullYear()} {siteConfig.entity}</span>
-        <nav aria-label="Legal">
+        <nav class="link-row" aria-label="Legal">
             {links.map((l) => <a href={l.href}>{l.label}</a>)}
         </nav>
         {

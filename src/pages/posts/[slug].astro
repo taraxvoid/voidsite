@@ -87,7 +87,7 @@ Astro.response.headers.append('Vary', 'Accept')
 
 		{
 			categories.length > 0 && (
-				<div>
+				<div class="link-row">
 					{categories.map((c) => (
 						<a href={`/category/${c.slug}`}>{c.label}</a>
 					))}
@@ -99,7 +99,7 @@ Astro.response.headers.append('Vary', 'Accept')
 
 		{
 			tags.length > 0 && (
-				<div>
+				<div class="link-row">
 					{tags.map((t) => (
 						<a href={`/tag/${t.slug}`}>{t.label}</a>
 					))}
