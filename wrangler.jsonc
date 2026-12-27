@@ -25,9 +25,10 @@
     "send_email": [{ "name": "EMAIL" }],
     // SESSION is the Astro adapter's session store; RATE_LIMIT holds form rate
     // limits (hashed IP, 1 hour TTL). The first deploy, with your own login,
-    // creates both. Then each needs its "id" here: CI's deploy token has no KV
-    // access, so it can't look them up or create them (see README, step 6).
-    // SESSION has to be listed for wrangler to write its id back.
+    // creates both and writes each "id" here; SESSION has to be listed for
+    // that. Keeping the ids is recommended: later deploys reuse what the Worker
+    // has bound, but CI's token has no KV access, so it can't bind a Worker
+    // that lacks them (see README, step 6).
     "kv_namespaces": [{ "binding": "SESSION" }, { "binding": "RATE_LIMIT" }],
     "d1_databases": [
         {

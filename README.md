@@ -88,7 +88,7 @@ Click **Use this template** on GitHub. Then, in your copy:
    aube run build && aube exec wrangler deploy
    CLOUDFLARE_ENV=preview aube run build && aube exec wrangler deploy --env preview
    ```
-   The first production deploy creates the D1 database and the two KV namespaces and, run in a terminal, writes their ids into `wrangler.jsonc`. Check that the production `SESSION` and `RATE_LIMIT` entries (the top-level `kv_namespaces`) both have an `id` and that `DB` has a `database_id`, then commit them. The deploy token has no KV access, so without the ids a CI deploy can fail with `Authentication error [code: 10000]`. If a KV id is missing, `aube exec wrangler kv namespace list` shows it: look for `<name>-session` and `<name>-rate-limit`.
+   The first production deploy creates the D1 database and the two KV namespaces and, run in a terminal, writes their ids into `wrangler.jsonc`. Check that the production `SESSION` and `RATE_LIMIT` entries (the top-level `kv_namespaces`) both have an `id` and that `DB` has a `database_id`, then commit them. Pinning the KV ids is recommended, not required: without them a deploy reuses the namespaces the Worker already has bound. If the Worker lacks a binding (it was renamed or recreated, say), CI has to create the namespace, and its token has no KV access, so the deploy fails with `Authentication error [code: 10000]`. If a KV id is missing, `aube exec wrangler kv namespace list` shows it: look for `<name>-session` and `<name>-rate-limit`.
 
    Add this to `voidflow.config.ts` and get it, with `wrangler.jsonc`, onto `main` (voidflow reads the Worker names there):
    ```ts
@@ -142,7 +142,7 @@ Previews don't auto-provision D1 or KV, so create them once as in setup step 4.
 Sites set up before `env.preview` existed keep previews under the production Worker, with a repository secret `CLOUDFLARE_API_TOKEN` that every PR job can read. Merging the template change doesn't fix that by itself:
 
 1. Merge the new `wrangler.jsonc` and `ci.yml`, moving your preview ids from the top-level `previews` into `env.preview` and its `previews`.
-2. Pin the production ids in the top-level `kv_namespaces`: add `SESSION` if it isn't listed, and give `SESSION` and `RATE_LIMIT` the `id` of the namespace the production Worker already uses (its Bindings tab in the dashboard shows them). Pin `database_id` for `DB` too. The new deploy token has no KV access, and a deploy to an existing Worker doesn't write these ids for you.
+2. Recommended: pin the production ids in the top-level `kv_namespaces`. Add `SESSION` if it isn't listed, and give `SESSION` and `RATE_LIMIT` the `id` of the namespace the production Worker already uses (its Bindings tab in the dashboard shows them). A deploy to an existing Worker doesn't write these ids for you. It works without them while the Worker keeps its bindings (see setup step 6). `DB` does need its `database_id`, which `apply tokens` writes in the next step.
 3. Create the preview Worker, add the `voidflow.config.ts` sections and run the commands in setup step 6. Until then the preview job fails.
 4. Move `PREVIEW_EMDASH_ENCRYPTION_KEY` to the `preview` environment (use the same key, or the preview database's encrypted settings can't be read) and delete the repository one.
 5. Delete the repository-wide token secret with `aube exec voidflow apply tokens --prune`. This step matters most: a job falls back to it when its environment has no token.
