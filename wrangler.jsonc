@@ -23,8 +23,12 @@
     // links and invites, and contact-form messages. Onboard the sender
     // domain first (see README).
     "send_email": [{ "name": "EMAIL" }],
-    // Form rate limits (hashed IP, 1 hour TTL). Provisioned on deploy.
-    "kv_namespaces": [{ "binding": "RATE_LIMIT" }],
+    // SESSION is the Astro adapter's session store; RATE_LIMIT holds form rate
+    // limits (hashed IP, 1 hour TTL). The first deploy, with your own login,
+    // creates both. Then each needs its "id" here: CI's deploy token has no KV
+    // access, so it can't look them up or create them (see README, step 6).
+    // SESSION has to be listed for wrangler to write its id back.
+    "kv_namespaces": [{ "binding": "SESSION" }, { "binding": "RATE_LIMIT" }],
     "d1_databases": [
         {
             "binding": "DB",
@@ -50,8 +54,7 @@
             "triggers": { "crons": [] },
             "workers_dev": true,
             "preview_urls": true,
-            // Replace the placeholder ids. SESSION is the Astro adapter's session
-            // store; production gets it provisioned on deploy.
+            // Replace the placeholder ids.
             "kv_namespaces": [
                 {
                     "binding": "SESSION",

@@ -135,6 +135,10 @@ test('nextSteps names the resources to create', () => {
     const steps = nextSteps(answers)
     expect(steps).toContain('d1 create mysite-org-preview')
     expect(steps).toContain('kv namespace create mysite-org-preview-rate-limit')
+    // CI's deploy token can't look up the production KV namespaces.
+    expect(steps).toContain('mysite-org-session')
+    expect(steps).toContain('mysite-org-rate-limit')
+    expect(steps).toContain('kv namespace list')
     expect(steps).toContain('Onboard mysite.org')
     // A repository secret is readable by every PR job.
     expect(steps).not.toContain('gh secret set CLOUDFLARE_API_TOKEN')

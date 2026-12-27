@@ -88,6 +88,8 @@ Click **Use this template** on GitHub. Then, in your copy:
    aube run build && aube exec wrangler deploy
    CLOUDFLARE_ENV=preview aube run build && aube exec wrangler deploy --env preview
    ```
+   The first production deploy creates the D1 database and the two KV namespaces and, run in a terminal, writes their ids into `wrangler.jsonc`. Check that the production `SESSION` and `RATE_LIMIT` entries (the top-level `kv_namespaces`) both have an `id` and that `DB` has a `database_id`, then commit them. The deploy token has no KV access, so without the ids a CI deploy can fail with `Authentication error [code: 10000]`. If a KV id is missing, `aube exec wrangler kv namespace list` shows it: look for `<name>-session` and `<name>-rate-limit`.
+
    Add this to `voidflow.config.ts` and get it, with `wrangler.jsonc`, onto `main` (voidflow reads the Worker names there):
    ```ts
    cloudflare: {
@@ -103,7 +105,7 @@ Click **Use this template** on GitHub. Then, in your copy:
    aube exec voidflow apply tokens       # mints both tokens, sets the secrets and CLOUDFLARE_ACCOUNT_ID
    gh secret set PREVIEW_EMDASH_ENCRYPTION_KEY --env preview
    ```
-   Deploy tokens can't look databases up by name, so `apply tokens` also writes the production database's `database_id` into `wrangler.jsonc`: commit that. Add required reviewers to `prod` if you want a gate.
+   Deploy tokens can't look databases up by name either, so `apply tokens` writes the production database's `database_id` into `wrangler.jsonc` if it is still missing: commit that. It doesn't do this for the KV ids. Add required reviewers to `prod` if you want a gate.
 7. **Analytics (optional).** Set repository *variables*: `PUBLIC_POSTHOG_PROJECT_TOKEN` (and `PUBLIC_POSTHOG_HOST`), and/or `PUBLIC_GA_MEASUREMENT_ID` (`G-…`) or `PUBLIC_GTM_ID` (`GTM-…`). If both a GA4 id and a GTM id are set, GTM wins, because GA4 normally lives inside the container. The banner, footer "Cookie settings" link, privacy wording and sub-processor list appear automatically when a Google tag is set. In Google Analytics keep Google signals and ad personalization off, and if you use GTM, make sure every tag respects Consent Mode.
 8. **Dependency scanning.** Install the [Socket](https://socket.dev/blog/introducing-pnpm-support) GitHub App on the repository; it analyses `pnpm-lock.yaml`. (Socket documents no local scanner for pnpm lockfiles, unlike Bun's.) `pnpm-workspace.yaml` (read by aube) already holds new releases back for a day (`minimumReleaseAge`).
 9. **First run.** `aube run dev`, open `/_emdash/admin`, and finish the setup wizard (this creates the first admin passkey and seeds demo content). Invite editors from the admin.
@@ -140,10 +142,11 @@ Previews don't auto-provision D1 or KV, so create them once as in setup step 4.
 Sites set up before `env.preview` existed keep previews under the production Worker, with a repository secret `CLOUDFLARE_API_TOKEN` that every PR job can read. Merging the template change doesn't fix that by itself:
 
 1. Merge the new `wrangler.jsonc` and `ci.yml`, moving your preview ids from the top-level `previews` into `env.preview` and its `previews`.
-2. Create the preview Worker, add the `voidflow.config.ts` sections and run the commands in setup step 6. Until then the preview job fails.
-3. Move `PREVIEW_EMDASH_ENCRYPTION_KEY` to the `preview` environment (use the same key, or the preview database's encrypted settings can't be read) and delete the repository one.
-4. Delete the repository-wide token secret with `aube exec voidflow apply tokens --prune`. This step matters most: a job falls back to it when its environment has no token.
-5. Revoke the old token in the Cloudflare dashboard, and delete the old Previews under the production Worker.
+2. Pin the production ids in the top-level `kv_namespaces`: add `SESSION` if it isn't listed, and give `SESSION` and `RATE_LIMIT` the `id` of the namespace the production Worker already uses (its Bindings tab in the dashboard shows them). Pin `database_id` for `DB` too. The new deploy token has no KV access, and a deploy to an existing Worker doesn't write these ids for you.
+3. Create the preview Worker, add the `voidflow.config.ts` sections and run the commands in setup step 6. Until then the preview job fails.
+4. Move `PREVIEW_EMDASH_ENCRYPTION_KEY` to the `preview` environment (use the same key, or the preview database's encrypted settings can't be read) and delete the repository one.
+5. Delete the repository-wide token secret with `aube exec voidflow apply tokens --prune`. This step matters most: a job falls back to it when its environment has no token.
+6. Revoke the old token in the Cloudflare dashboard, and delete the old Previews under the production Worker.
 
 ## Editing content
 

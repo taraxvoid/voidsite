@@ -204,6 +204,14 @@ Create both Workers, so each can get a deploy token of its own:
   CLOUDFLARE_ENV=preview aube run build
   aube exec wrangler deploy --env preview
 
+The first deploy creates the production database and KV namespaces and writes
+their ids into wrangler.jsonc. Check that the top-level SESSION and RATE_LIMIT
+have an "id" and DB a "database_id", and commit them: CI's deploy token can't
+look KV namespaces up. If a KV id is missing, find ${slug}-session and
+${slug}-rate-limit with:
+
+  aube exec wrangler kv namespace list
+
 Set the Worker's encryption key (a new one, not the one in .env):
 
   aube exec emdash secrets generate

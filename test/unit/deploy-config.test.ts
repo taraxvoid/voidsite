@@ -63,6 +63,15 @@ describe('wrangler.jsonc', () => {
         expect(ids(config)).toHaveLength(3)
     })
 
+    // The Astro adapter adds an unlisted SESSION at build time, where its id
+    // can't be pinned, and the deploy token can't look it up.
+    test('production lists every KV namespace, so each can be pinned', () => {
+        const bindings = (c: typeof wrangler) =>
+            c.kv_namespaces.map((kv: Binding) => kv.binding).sort()
+        expect(bindings(wrangler)).toEqual(['RATE_LIMIT', 'SESSION'])
+        expect(bindings(wrangler)).toEqual(bindings(preview))
+    })
+
     test('production allows a Turnstile hostname', () => {
         expect(wrangler.vars.TURNSTILE_HOSTNAMES).not.toBe('')
     })
