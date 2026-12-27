@@ -20,6 +20,11 @@ export default defineConfig({
         emdash({
             database: d1({ binding: 'DB', session: 'auto' }),
             storage: r2({ binding: 'MEDIA' }),
+            // Lets an editor's AI client work on content through
+            // /_emdash/api/mcp, with a token they grant. This is Emdash's
+            // default; spelled out so that serving it is a choice. `false`
+            // removes the endpoint (see README).
+            mcp: true,
             // Sign-in links and invites, over the EMAIL send_email binding.
             plugins: [
                 cloudflareEmail({

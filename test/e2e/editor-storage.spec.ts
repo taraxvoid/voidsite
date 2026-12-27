@@ -84,6 +84,48 @@ test('editor sign-in sets exactly what the privacy page lists; visitors get noth
         expect(c.httpOnly).toBe(true)
     }
 
+    // The MCP endpoint takes tokens only: this admin's session isn't one.
+    const origin = new URL(page.url()).origin
+    const callMcp = (method: string, params?: object, token?: string) =>
+        context.request.post('/_emdash/api/mcp', {
+            data: { jsonrpc: '2.0', id: 1, method, params },
+            headers: {
+                Accept: 'application/json, text/event-stream',
+                'X-EmDash-Request': '1',
+                ...(token && { Authorization: `Bearer ${token}` }),
+            },
+        })
+    expect((await callMcp('tools/list')).status()).toBe(401)
+
+    // With a read-only token it lists content and refuses to change it.
+    const created = await context.request.post(
+        '/_emdash/api/admin/api-tokens',
+        {
+            data: { name: 'e2e', scopes: ['content:read'] },
+            headers: { 'X-EmDash-Request': '1', Origin: origin },
+        },
+    )
+    expect(created.status()).toBe(201)
+    const { token } = (await created.json()).data
+    const read = await callMcp(
+        'tools/call',
+        { name: 'content_list', arguments: { collection: 'posts' } },
+        token,
+    )
+    expect(read.status()).toBe(200)
+    const readBody = await read.text()
+    expect(readBody).toContain('"result"')
+    expect(readBody).not.toContain('"isError":true')
+    const write = await callMcp(
+        'tools/call',
+        {
+            name: 'content_create',
+            arguments: { collection: 'posts', data: { title: 'No' } },
+        },
+        token,
+    )
+    expect(await write.text()).toContain('INSUFFICIENT_SCOPE')
+
     // A visitor to the now set-up site gets no cookies and no storage.
     const visitor = await browser.newContext()
     const vpage = await visitor.newPage()
