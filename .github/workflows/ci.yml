@@ -7,7 +7,8 @@ name: CI
 # the secrets scan, workflow lint (arbitre + zizmor), lint, check, unit,
 # license and e2e steps are maintained there. Only the Cloudflare preview and
 # deploy jobs live here. main deploys to prod and PRs get previews; there are
-# no other environment branches.
+# no other environment branches. The template repo itself deploys only its live
+# demo (demo/README.md).
 
 on:
   pull_request:
@@ -40,7 +41,11 @@ jobs:
       # test:e2e builds with a fake Google tag id and runs the suite; the
       # others cover a Tag-Manager-only build and the signed-in editor, which
       # runs last because it wipes the local D1 and patches the built config.
-      e2e-scripts: '["test:e2e", "test:e2e:gtm", "test:e2e:editor"]'
+      # The demo is the template repo's own; copies don't test it.
+      e2e-scripts: >-
+        ${{ github.repository == 'taraxvoid/voidsite'
+        && '["test:e2e", "test:e2e:gtm", "test:e2e:demo", "test:e2e:editor"]'
+        || '["test:e2e", "test:e2e:gtm", "test:e2e:editor"]' }}
 
   preview:
     name: Preview
@@ -194,6 +199,69 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: smoke-reports
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+
+  # The live demo: this repo with the overlay in demo/, on a Worker of its own.
+  # Named by repository, because copies of the template carry this file too.
+  demo:
+    name: Deploy demo
+    needs: validate
+    if: >-
+      github.event_name == 'push'
+      && github.ref == 'refs/heads/main'
+      && github.repository == 'taraxvoid/voidsite'
+      && vars.CLOUDFLARE_ACCOUNT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: deploy-demo
+      cancel-in-progress: false
+    environment: demo
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      - name: Check the demo's resource ids are filled in
+        run: |
+          if grep -n REPLACE-WITH demo/wrangler.jsonc; then
+            echo '::error::demo/wrangler.jsonc still has placeholder ids, see demo/README.md'
+            exit 1
+          fi
+
+      - name: Build
+        run: aube run build:demo
+        env:
+          GIT_SHA: ${{ github.sha }}
+
+      - name: Deploy
+        id: deploy
+        uses: taraxvoid/voidflow/actions/cloudflare-deploy@9331528b99549b0e829f6b35fbbc3951098b613f # v1.16.0
+        with:
+          env: demo
+          command: deploy
+          cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          cloudflare-account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Install Playwright
+        run: aube exec playwright install --with-deps chromium
+
+      - name: Smoke tests
+        env:
+          DEMO_E2E: '1'
+          PLAYWRIGHT_BASE_URL: ${{ steps.deploy.outputs.deployment-url }}
+        run: aube exec playwright test test/e2e/demo.spec.ts test/e2e/site.spec.ts test/e2e/a11y.spec.ts
+
+      - name: Upload failure reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: demo-reports
           path: |
             playwright-report/
             test-results/
