@@ -9,7 +9,7 @@ export default {
     // CodeQL) are always checked. `enable` adds opt-ins that must be on,
     // `disable` lists settings that must stay off.
     settings: {
-        enable: ['pvr'],
+        enable: ['pvr', 'aube-relock'],
         disable: ['update-branch'],
     },
 } satisfies VoidflowConfig

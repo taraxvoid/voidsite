@@ -1,4 +1,8 @@
 {
     "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-    "extends": ["github>taraxvoid/voidflow"]
+    "extends": ["github>taraxvoid/voidflow"],
+    "lockFileMaintenance": {
+        "description": "Renovate runs pnpm here, which refuses an aube project. Run `aube update` by hand instead",
+        "enabled": false
+    }
 }
