@@ -30,6 +30,18 @@ export const siteConfig = {
      * build has; the privacy page follows.
      */
     contexts: [] as ContextInput[],
+    /**
+     * Emdash's admin and API under /_emdash. Until someone has finished the
+     * setup wizard, Emdash offers it to any visitor, who would then own the
+     * site. While this is false every /_emdash path answers 404 (uploaded
+     * media included), so a site can be online before you set it up.
+     */
+    admin: true as boolean,
+    /**
+     * Optional line above the header on every page, e.g. a holiday closure.
+     * Empty text means none; `link` and `linkText` are optional.
+     */
+    notice: { text: '', link: '', linkText: '' },
     /** Who runs the site, as named in the legal pages. */
     entity: 'Example, LLC',
     /** General contact and accessibility feedback. */

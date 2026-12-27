@@ -31,6 +31,10 @@ const posthogDomain = new URL(posthogHost).host
 const anyAnalytics = googleEnabled || posthogEnabled
 const host = siteConfig.subProcessors[0]?.name ?? 'our hosting provider'
 const newsletterProvider = providers[siteConfig.newsletter.provider]
+// With the admin switched off (siteConfig.admin) there are no editors.
+const editorRights = siteConfig.admin
+    ? ' Editors can also ask us to correct or delete their account details.'
+    : ''
 ---
 
 <Legal
@@ -93,27 +97,33 @@ const newsletterProvider = providers[siteConfig.newsletter.provider]
             </p>
         )
     }
-    <p>
-        People who edit the site's content (editors) sign in to an admin area.
-        For them only, the site sets these essential cookies, all cleared when
-        the browser session ends:
-    </p>
-    <ul>
-        <li>
-            <code>astro-session</code>: keeps you signed in. Only readable by
-            the server.
-        </li>
-        <li>
-            <code>__em_d1_bookmark</code>: tells the database which of your
-            changes it has already seen, so you see your own edits straight
-            away. Only readable by the server.
-        </li>
-        <li>
-            <code>emdash_oauth_csrf</code>: protects the sign-in flow against
-            forged requests. Only set while signing in with an external
-            provider, and only readable by the server.
-        </li>
-    </ul>
+    {
+        siteConfig.admin && (
+            <>
+                <p>
+                    People who edit the site's content (editors) sign in to an admin area.
+                    For them only, the site sets these essential cookies, all cleared when
+                    the browser session ends:
+                </p>
+                <ul>
+                    <li>
+                        <code>astro-session</code>: keeps you signed in. Only readable by
+                        the server.
+                    </li>
+                    <li>
+                        <code>__em_d1_bookmark</code>: tells the database which of your
+                        changes it has already seen, so you see your own edits straight
+                        away. Only readable by the server.
+                    </li>
+                    <li>
+                        <code>emdash_oauth_csrf</code>: protects the sign-in flow against
+                        forged requests. Only set while signing in with an external
+                        provider, and only readable by the server.
+                    </li>
+                </ul>
+            </>
+        )
+    }
 
     <h2>Local storage</h2>
     <p>
@@ -133,12 +143,16 @@ const newsletterProvider = providers[siteConfig.newsletter.provider]
                 </li>
             )
         }
-        <li>
-            Editors only: <code>emdash-editor</code>,
-            <code>emdash-toolbar-labels</code> and (if you dismiss the toolbar)
-            <code>emdash-toolbar-dismissed</code> remember editing-toolbar
-            preferences.
-        </li>
+        {
+            siteConfig.admin && (
+                <li>
+                    Editors only: <code>emdash-editor</code>,{' '}
+                    <code>emdash-toolbar-labels</code> and (if you dismiss the
+                    toolbar) <code>emdash-toolbar-dismissed</code> remember
+                    editing-toolbar preferences.
+                </li>
+            )
+        }
     </ul>
 
     <h2>Managing cookies and storage</h2>
@@ -281,15 +295,21 @@ const newsletterProvider = providers[siteConfig.newsletter.provider]
         )
     }
 
-    <h2>Editors and signed-in users</h2>
-    <p>
-        If you're given an editor account, we store your name, email address,
-        role and the public part of your passkey (or other sign-in method) in
-        the site's database. Your fingerprint or face data never leaves your
-        device. Content you write is stored with the site's content. Sign-in
-        links and invitations are emailed to you through Cloudflare Email
-        Sending.
-    </p>
+    {
+        siteConfig.admin && (
+            <>
+                <h2>Editors and signed-in users</h2>
+                <p>
+                    If you're given an editor account, we store your name, email address,
+                    role and the public part of your passkey (or other sign-in method) in
+                    the site's database. Your fingerprint or face data never leaves your
+                    device. Content you write is stored with the site's content. Sign-in
+                    links and invitations are emailed to you through Cloudflare Email
+                    Sending.
+                </p>
+            </>
+        )
+    }
 
     <h2>Data retention</h2>
     <ul>
@@ -329,7 +349,11 @@ const newsletterProvider = providers[siteConfig.newsletter.provider]
                 </li>
             )
         }
-        <li>Editor accounts: while the account exists.</li>
+        {
+            siteConfig.admin && (
+                <li>Editor accounts: while the account exists.</li>
+            )
+        }
     </ul>
 
     <h2>Your rights</h2>
@@ -340,8 +364,7 @@ const newsletterProvider = providers[siteConfig.newsletter.provider]
                 about your visit under a pseudonymous identifier, which the law
                 may treat as personal data. You can withdraw your consent at any
                 time with "Cookie settings" in the footer, clear your cookies
-                and storage, and ask us what we hold. Editors can also ask us to
-                correct or delete their account details.
+                and storage, and ask us what we hold.{editorRights}
             </p>
         ) : posthogEnabled ? (
             <p>
@@ -350,16 +373,14 @@ const newsletterProvider = providers[siteConfig.newsletter.provider]
                 PostHog's cookieless analytics keep only aggregate visit
                 details with nothing that identifies you, so we can't link
                 them back to you and there is typically nothing to export or
-                delete. Editors can ask us to correct or delete their account
-                details.
+                delete.{editorRights}
             </p>
         ) : (
             <p>
                 You can see how your data is handled (this page), clear your
                 storage and cookies whenever you like, and ask us about it.
                 Since we don't collect personal data about visitors, there is
-                typically nothing to export or delete. Editors can ask us to
-                correct or delete their account details.
+                typically nothing to export or delete.{editorRights}
             </p>
         )
     }

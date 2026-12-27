@@ -207,8 +207,24 @@ function canonicalOf(contexts: readonly SiteContext[]): SiteContext {
     return contexts.find((c) => c.canonical) ?? contexts[0]
 }
 
-function isAdminPath(pathname: string): boolean {
-    return pathname === ADMIN_PREFIX || pathname.startsWith(`${ADMIN_PREFIX}/`)
+/**
+ * Whether a URL path is Emdash's. Astro decodes paths, repeatedly, before
+ * matching them, so `/%5Femdash/admin` and `/%255Femdash/admin` count too, as
+ * do doubled slashes.
+ */
+export function isAdminPath(pathname: string): boolean {
+    let path = pathname
+    try {
+        // Each round shortens the path, so this ends.
+        for (let next = ''; next !== path; ) {
+            next = path
+            path = decodeURIComponent(path)
+        }
+    } catch {
+        // Malformed escapes: compare what decoded so far.
+    }
+    path = path.replace(/[\\/]+/g, '/').toLowerCase()
+    return path === ADMIN_PREFIX || path.startsWith(`${ADMIN_PREFIX}/`)
 }
 
 /**

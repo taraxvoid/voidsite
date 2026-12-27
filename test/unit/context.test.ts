@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import {
     buildContexts,
     type ContextInput,
+    isAdminPath,
     previewCookie,
     resolveContext,
     type SiteContext,
@@ -268,4 +269,28 @@ describe('previewCookie', () => {
         expect(previewCookie('org', false)).not.toContain('Secure')
         expect(previewCookie('org', true)).not.toMatch(/Max-Age|Expires|Domain/)
     })
+})
+
+describe('isAdminPath', () => {
+    test.each([
+        '/_emdash',
+        '/_emdash/',
+        '/_emdash/admin/setup',
+        '/%5Femdash/admin',
+        '/%5f%65mdash',
+        '/%255Femdash/admin',
+        '/%25255Femdash/admin',
+        '/_emdash%2Fadmin',
+        '//_emdash/admin',
+        '/_emdash/%E0%A4%A',
+    ])('%s is the admin', (path) => {
+        expect(isAdminPath(path)).toBe(true)
+    })
+
+    test.each(['/', '/about', '/_emdashboard', '/posts/_emdash', '/%E0%A4%A'])(
+        '%s is not',
+        (path) => {
+            expect(isAdminPath(path)).toBe(false)
+        },
+    )
 })

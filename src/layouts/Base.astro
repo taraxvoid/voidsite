@@ -7,6 +7,7 @@ import Footer from '../components/Footer.astro'
 import HeadMeta from '../components/HeadMeta.astro'
 import PostHog from '../components/PostHog.astro'
 import SiteHeader from '../components/SiteHeader.astro'
+import SiteNotice from '../components/SiteNotice.astro'
 import { contextOrigin } from '../lib/context'
 import { contextIdentity, contextSiteName } from '../lib/discovery'
 import { businessSchema, toJsonLdScript } from '../lib/structured-data'
@@ -104,6 +105,8 @@ const pageCtx = createPublicPageContext({
 		<EmDashBodyStart page={pageCtx} />
 
 		<a class="skip-link" href="#main">Skip to content</a>
+
+		<SiteNotice />
 
 		<SiteHeader siteTitle={siteTitle} siteLogo={siteLogo} menu={menu}>
 			<slot name="header-actions" slot="actions" />

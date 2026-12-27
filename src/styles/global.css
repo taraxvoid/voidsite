@@ -370,6 +370,18 @@ a {
     }
 }
 
+.site-notice {
+    padding: 0.5rem 1rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+.site-notice p {
+    margin: 0;
+}
+
 .site-footer {
     border-top-width: 1px;
     margin-top: 3rem;

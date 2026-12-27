@@ -5,6 +5,7 @@ import Base from '../layouts/Base.astro'
 import { contextSiteName } from '../lib/discovery'
 import { postListMarkdown } from '../lib/markdown'
 import { markdownResponse, prefersMarkdown } from '../lib/negotiate'
+import { siteConfig } from '../site.config'
 import { resolveStarterSiteIdentity } from '../utils/site-identity'
 
 const { entries: posts, cacheHint } = await getEmDashCollection('posts', {
@@ -39,7 +40,10 @@ Astro.response.headers.append('Vary', 'Accept')
 	{
 		posts.length === 0 ? (
 			<p>
-				No posts yet. <a href="/_emdash/admin/content/posts/new">Create one</a>.
+				No posts yet.
+				{siteConfig.admin && (
+					<a href="/_emdash/admin/content/posts/new">Create one</a>
+				)}
 			</p>
 		) : (
 			<ul>
