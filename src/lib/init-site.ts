@@ -91,22 +91,23 @@ const quoted = (value: string) =>
 
 /**
  * Replaces each `from` with its `to`. Every `from` must be there exactly
- * once, so running on a site that is already set up changes nothing.
+ * `times` times (once unless given), so running on a site that is already set
+ * up changes nothing.
  */
 function replaceAllOnce(
     path: string,
     text: string,
-    changes: readonly (readonly [from: string, to: string])[],
+    changes: readonly (readonly [from: string, to: string, times?: number])[],
 ): string {
     let out = text
-    for (const [from, to] of changes) {
+    for (const [from, to, times = 1] of changes) {
         const count = out.split(from).length - 1
-        if (count !== 1) {
+        if (count !== times) {
             throw new Error(
-                `${path}: expected the template's ${from} once, found it ${count} times. Is this site already set up?`,
+                `${path}: expected the template's ${from} ${times} time(s), found it ${count} times. Is this site already set up?`,
             )
         }
-        out = out.replace(from, () => to)
+        out = out.replaceAll(from, () => to)
     }
     return out
 }
@@ -163,6 +164,7 @@ export function initSite(
                 [
                     `"database_name": "voidsite-preview"`,
                     `"database_name": "${slug}-preview"`,
+                    2, // env.preview and its previews block
                 ],
                 [
                     `"bucket_name": "voidsite-media"`,
@@ -171,6 +173,7 @@ export function initSite(
                 [
                     `"bucket_name": "voidsite-media-preview"`,
                     `"bucket_name": "${slug}-media-preview"`,
+                    2,
                 ],
             ],
         ),
@@ -191,18 +194,37 @@ export function nextSteps({ slug, mailFrom }: SiteAnswers): string {
   aube exec wrangler r2 bucket create ${slug}-media
   aube exec wrangler r2 bucket create ${slug}-media-preview
 
-Copy the three ids into "previews" in wrangler.jsonc, over the REPLACE-WITH values.
+Copy the three ids into "env.preview" in wrangler.jsonc, over the REPLACE-WITH
+values. Each goes in twice: in the block itself and in its "previews".
+
+Create both Workers, so each can get a deploy token of its own:
+
+  aube run build
+  aube exec wrangler deploy
+  CLOUDFLARE_ENV=preview aube run build
+  aube exec wrangler deploy --env preview
+
+The first deploy creates the production database and KV namespaces and writes
+their ids into wrangler.jsonc. Check that the top-level SESSION and RATE_LIMIT
+have an "id" and DB a "database_id", and commit them: CI's deploy token can't
+look KV namespaces up. If a KV id is missing, find ${slug}-session and
+${slug}-rate-limit with:
+
+  aube exec wrangler kv namespace list
 
 Set the Worker's encryption key (a new one, not the one in .env):
 
   aube exec emdash secrets generate
   aube exec wrangler secret put EMDASH_ENCRYPTION_KEY
 
-In the GitHub repository, set what the deploy reads:
+Add the Cloudflare account and the prod and preview tokens to voidflow.config.ts
+(README step 6), push to main, then:
 
-  gh secret set CLOUDFLARE_API_TOKEN
-  gh secret set PREVIEW_EMDASH_ENCRYPTION_KEY
-  gh variable set CLOUDFLARE_ACCOUNT_ID
+  aube exec voidflow apply rulesets   # only main can use the prod environment
+  aube exec voidflow apply tokens     # one token per Worker, in its environment
+  gh secret set PREVIEW_EMDASH_ENCRYPTION_KEY --env preview
+
+Don't add CLOUDFLARE_API_TOKEN as a repository secret: every PR job could read it.
 
 Onboard ${mailFrom.split('@')[1]} with Cloudflare Email Sending, or no sign-in link arrives.
 README.md, "Use this template", has the details and the optional steps.`

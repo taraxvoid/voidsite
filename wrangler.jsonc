@@ -6,7 +6,8 @@
     "observability": {
         "enabled": true
     },
-    "preview_urls": true,
+    // Previews belong to env.preview's Worker, below.
+    "preview_urls": false,
     // Emdash refuses production setup without its public origin, and derives
     // the passkey relying-party id from it. Set it to the production URL.
     "vars": {
@@ -22,8 +23,13 @@
     // links and invites, and contact-form messages. Onboard the sender
     // domain first (see README).
     "send_email": [{ "name": "EMAIL" }],
-    // Form rate limits (hashed IP, 1 hour TTL). Provisioned on deploy.
-    "kv_namespaces": [{ "binding": "RATE_LIMIT" }],
+    // SESSION is the Astro adapter's session store; RATE_LIMIT holds form rate
+    // limits (hashed IP, 1 hour TTL). The first deploy, with your own login,
+    // creates both and writes each "id" here; SESSION has to be listed for
+    // that. Keeping the ids is recommended: later deploys reuse what the Worker
+    // has bound, but CI's token has no KV access, so it can't bind a Worker
+    // that lacks them (see README, step 6).
+    "kv_namespaces": [{ "binding": "SESSION" }, { "binding": "RATE_LIMIT" }],
     "d1_databases": [
         {
             "binding": "DB",
@@ -36,44 +42,81 @@
             "bucket_name": "voidsite-media"
         }
     ],
-    // Worker Previews (`wrangler preview`, needs Wrangler >= 4.135). Previews do
-    // not inherit production settings, so point them at separate resources: a PR
-    // preview must never write to production content. Create these once
-    // (see README) and replace the placeholder id. Cron triggers and routes
-    // stay top-level only; they do not apply to previews.
-    "previews": {
-        // replace the placeholder ids. SESSION is the Astro adapter's session
-        // store; production gets it provisioned on deploy.
-        "kv_namespaces": [
-            {
-                "binding": "SESSION",
-                "id": "REPLACE-WITH-PREVIEW-SESSION-KV-ID"
+    // PR previews live under their own Worker, `<name>-preview`, never under the
+    // production one: Cloudflare has no Preview-only permission, so a token for
+    // previews of the production Worker could also deploy production. Built with
+    // CLOUDFLARE_ENV=preview, uploaded with `wrangler preview --env preview`.
+    // A PR preview must never write to production content either, so every
+    // binding points at separate resources. Create these once (see README).
+    "env": {
+        "preview": {
+            // These four would be inherited from production.
+            "routes": [],
+            "triggers": { "crons": [] },
+            "workers_dev": true,
+            "preview_urls": true,
+            // Replace the placeholder ids.
+            "kv_namespaces": [
+                {
+                    "binding": "SESSION",
+                    "id": "REPLACE-WITH-PREVIEW-SESSION-KV-ID"
+                },
+                {
+                    "binding": "RATE_LIMIT",
+                    "id": "REPLACE-WITH-PREVIEW-RATE-LIMIT-KV-ID"
+                }
+            ],
+            // No Turnstile hostnames: the contact form refuses to send from
+            // previews.
+            "vars": {
+                "TURNSTILE_HOSTNAMES": ""
             },
-            {
-                "binding": "RATE_LIMIT",
-                "id": "REPLACE-WITH-PREVIEW-RATE-LIMIT-KV-ID"
+            // So preview editors can get sign-in links.
+            "send_email": [{ "name": "EMAIL" }],
+            "d1_databases": [
+                {
+                    "binding": "DB",
+                    "database_name": "voidsite-preview",
+                    "database_id": "REPLACE-WITH-PREVIEW-D1-ID"
+                }
+            ],
+            "r2_buckets": [
+                {
+                    "binding": "MEDIA",
+                    "bucket_name": "voidsite-media-preview"
+                }
+            ],
+            // Previews don't inherit the bindings above: same resources again.
+            "previews": {
+                "kv_namespaces": [
+                    {
+                        "binding": "SESSION",
+                        "id": "REPLACE-WITH-PREVIEW-SESSION-KV-ID"
+                    },
+                    {
+                        "binding": "RATE_LIMIT",
+                        "id": "REPLACE-WITH-PREVIEW-RATE-LIMIT-KV-ID"
+                    }
+                ],
+                "vars": {
+                    "TURNSTILE_HOSTNAMES": ""
+                },
+                "send_email": [{ "name": "EMAIL" }],
+                "d1_databases": [
+                    {
+                        "binding": "DB",
+                        "database_name": "voidsite-preview",
+                        "database_id": "REPLACE-WITH-PREVIEW-D1-ID"
+                    }
+                ],
+                "r2_buckets": [
+                    {
+                        "binding": "MEDIA",
+                        "bucket_name": "voidsite-media-preview"
+                    }
+                ]
             }
-        ],
-        // No Turnstile hostnames: the contact form refuses to send from
-        // previews.
-        "vars": {
-            "TURNSTILE_HOSTNAMES": ""
-        },
-        // So preview editors can get sign-in links.
-        "send_email": [{ "name": "EMAIL" }],
-        "d1_databases": [
-            {
-                "binding": "DB",
-                "database_name": "voidsite-preview",
-                "database_id": "REPLACE-WITH-PREVIEW-D1-ID"
-            }
-        ],
-        "r2_buckets": [
-            {
-                "binding": "MEDIA",
-                "bucket_name": "voidsite-media-preview"
-            }
-        ]
+        }
     },
     // Sandboxed plugins require Worker Loader, available on Workers paid plans. Uncomment to enable:
     // "worker_loaders": [{ "binding": "LOADER" }],

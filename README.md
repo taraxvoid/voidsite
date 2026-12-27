@@ -10,7 +10,7 @@ Workers, D1, R2 and KV. The same network behind DDoS protection for a big slice 
 
 ### Nothing broken ships
 
-- Every pull request gets lint, type, unit, end-to-end and accessibility (axe) tests, plus its own live preview on **separate** data, so a preview can't touch production.
+- Every pull request gets lint, type, unit, end-to-end and accessibility (axe) tests, plus its own live preview on a **separate** Worker, with separate data and a separate deploy token, so neither a preview nor the job that builds it can touch production.
 - Production deploys only from `main`, only after the same checks, and gets smoke-tested once live.
 - Secret scanning, dependency audits, a one-day cooldown on brand-new package releases, and Renovate keep the supply chain boring.
 
@@ -67,13 +67,13 @@ Click **Use this template** on GitHub. Then, in your copy:
 4. **Cloudflare resources.** One-time, from the project directory (with your site's name in place of `voidsite`):
    ```fish
    aube exec wrangler login
-   aube exec wrangler d1 create voidsite-preview        # copy its id into previews.d1_databases
+   aube exec wrangler d1 create voidsite-preview        # copy its id into env.preview (d1_databases)
    aube exec wrangler r2 bucket create voidsite-media
    aube exec wrangler r2 bucket create voidsite-media-preview
-   aube exec wrangler kv namespace create voidsite-preview-session      # copy its id into previews.kv_namespaces (SESSION)
-   aube exec wrangler kv namespace create voidsite-preview-rate-limit   # copy its id into previews.kv_namespaces (RATE_LIMIT)
+   aube exec wrangler kv namespace create voidsite-preview-session      # copy its id into env.preview (SESSION)
+   aube exec wrangler kv namespace create voidsite-preview-rate-limit   # copy its id into env.preview (RATE_LIMIT)
    ```
-   Production D1 and KV is created on the first deploy (the starter's behaviour); the preview database needs its id in `wrangler.jsonc` because previews don't inherit production settings.
+   Production D1 and KV is created on the first deploy (the starter's behaviour); the preview resources need their ids in `wrangler.jsonc`, each one twice: in `env.preview` and in its `previews` block, which inherits nothing.
 
    For mail (Emdash sign-in links and invites, the contact form), onboard the domain of `mailFrom` in `site.config.ts` with Cloudflare Email Sending in the dashboard. Until it is accepted, Cloudflare rejects every message; the `EMAIL` binding in `wrangler.jsonc` needs no other setup or API key.
 5. **Encryption key.** Emdash needs `EMDASH_ENCRYPTION_KEY` (it encrypts plugin secrets and checks it at startup). Generate one per environment with Emdash's own tool; never reuse or commit it:
@@ -82,8 +82,30 @@ Click **Use this template** on GitHub. Then, in your copy:
    aube exec emdash secrets generate                   # prints a key; then:
    aube exec wrangler secret put EMDASH_ENCRYPTION_KEY # production, paste the key
    ```
-   Use a different key for the `PREVIEW_EMDASH_ENCRYPTION_KEY` GitHub secret (step 6).
-6. **GitHub.** Add the repository secret `CLOUDFLARE_API_TOKEN` (Workers, D1, R2 edit) and the variable `CLOUDFLARE_ACCOUNT_ID`. Add a second key as secret `PREVIEW_EMDASH_ENCRYPTION_KEY` for previews. Create an environment named `prod` (add required reviewers if you want a gate).
+   Use a different key for the `PREVIEW_EMDASH_ENCRYPTION_KEY` secret (step 6).
+6. **Deploy tokens.** CI uses two Cloudflare tokens, each scoped to one Worker and stored in its own GitHub environment: `prod` (only `main` can use it) and `preview` (any PR branch can). Don't create a repository secret `CLOUDFLARE_API_TOKEN`: every job could read it, PR jobs included. A token is scoped to a Worker that exists, so create both Workers with your own login first:
+   ```fish
+   aube run build && aube exec wrangler deploy
+   CLOUDFLARE_ENV=preview aube run build && aube exec wrangler deploy --env preview
+   ```
+   The first production deploy creates the D1 database and the two KV namespaces and, run in a terminal, writes their ids into `wrangler.jsonc`. Check that the production `SESSION` and `RATE_LIMIT` entries (the top-level `kv_namespaces`) both have an `id` and that `DB` has a `database_id`, then commit them. Pinning the KV ids is recommended, not required: without them a deploy reuses the namespaces the Worker already has bound. If the Worker lacks a binding (it was renamed or recreated, say), CI has to create the namespace, and its token has no KV access, so the deploy fails with `Authentication error [code: 10000]`. If a KV id is missing, `aube exec wrangler kv namespace list` shows it: look for `<name>-session` and `<name>-rate-limit`.
+
+   Add this to `voidflow.config.ts` and get it, with `wrangler.jsonc`, onto `main` (voidflow reads the Worker names there):
+   ```ts
+   cloudflare: {
+       account: '<Cloudflare account id>',
+       envs: [{ env: 'prod' }, { env: 'preview', zones: [] }],
+   },
+   rulesets: { environments: { prod: ['main'] } },
+   ```
+   Then, with an admin token in `CF_TOKEN_ADMIN` ([its permissions](https://github.com/taraxvoid/voidflow/blob/main/CONTRIBUTING.md#cloudflare-deploy-tokens-as-code); keep it on your machine):
+   ```fish
+   aube exec voidflow apply rulesets     # limits the prod environment to main
+   aube exec voidflow plan tokens        # preview must show <name>-preview, not the production Worker
+   aube exec voidflow apply tokens       # mints both tokens, sets the secrets and CLOUDFLARE_ACCOUNT_ID
+   gh secret set PREVIEW_EMDASH_ENCRYPTION_KEY --env preview
+   ```
+   Deploy tokens can't look databases up by name either, so `apply tokens` writes the production database's `database_id` into `wrangler.jsonc` if it is still missing: commit that. It doesn't do this for the KV ids. Add required reviewers to `prod` if you want a gate.
 7. **Analytics (optional).** Set repository *variables*: `PUBLIC_POSTHOG_PROJECT_TOKEN` (and `PUBLIC_POSTHOG_HOST`), and/or `PUBLIC_GA_MEASUREMENT_ID` (`G-…`) or `PUBLIC_GTM_ID` (`GTM-…`). If both a GA4 id and a GTM id are set, GTM wins, because GA4 normally lives inside the container. The banner, footer "Cookie settings" link, privacy wording and sub-processor list appear automatically when a Google tag is set. In Google Analytics keep Google signals and ad personalization off, and if you use GTM, make sure every tag respects Consent Mode.
 8. **Dependency scanning.** Install the [Socket](https://socket.dev/blog/introducing-pnpm-support) GitHub App on the repository; it analyses `pnpm-lock.yaml`. (Socket documents no local scanner for pnpm lockfiles, unlike Bun's.) `pnpm-workspace.yaml` (read by aube) already holds new releases back for a day (`minimumReleaseAge`).
 9. **First run.** `aube run dev`, open `/_emdash/admin`, and finish the setup wizard (this creates the first admin passkey and seeds demo content). Invite editors from the admin.
@@ -111,9 +133,20 @@ The package manager is [aube](https://aube.sh/). `mise.toml` installs it (or `mi
 
 - Until the repository variable `CLOUDFLARE_ACCOUNT_ID` is set, the deploy and preview jobs are skipped, so a fresh copy isn't red. Then:
 - Push to `main`: validate, then check placeholders, deploy to production (the `prod` environment) and smoke-test the live site.
-- Pull request: validate, then `wrangler preview` (open beta) publishes an isolated Preview named after the branch, using the `previews` D1, R2 and KV in `wrangler.jsonc`, and comments its URL on the PR. Previews can't write to production content. If you protect previews with Cloudflare Access, the smoke tests need to send Access headers.
+- Pull request: validate, then `wrangler preview` (open beta) publishes a Preview named `pr-<number>` under the separate Worker `<name>-preview` (`env.preview` in `wrangler.jsonc`) and comments its URL on the PR. Closing the PR deletes it. Two things are isolated: the data (its own D1, R2 and KV) and the credential (the `preview` environment's token can deploy `<name>-preview`, not production). If you protect previews with Cloudflare Access, the smoke tests need to send Access headers.
 
-Previews don't auto-provision D1 or KV, so create them once as in setup step 4. Still unverified until the first real run: the preview job's URL extraction (`wrangler preview --json`'s shape isn't documented yet). Check the first PR's job log.
+Previews don't auto-provision D1 or KV, so create them once as in setup step 4.
+
+### Upgrading a site that has a repository-wide token
+
+Sites set up before `env.preview` existed keep previews under the production Worker, with a repository secret `CLOUDFLARE_API_TOKEN` that every PR job can read. Merging the template change doesn't fix that by itself:
+
+1. Merge the new `wrangler.jsonc` and `ci.yml`, moving your preview ids from the top-level `previews` into `env.preview` and its `previews`.
+2. Recommended: pin the production ids in the top-level `kv_namespaces`. Add `SESSION` if it isn't listed, and give `SESSION` and `RATE_LIMIT` the `id` of the namespace the production Worker already uses (its Bindings tab in the dashboard shows them). A deploy to an existing Worker doesn't write these ids for you. It works without them while the Worker keeps its bindings (see setup step 6). `DB` does need its `database_id`, which `apply tokens` writes in the next step.
+3. Create the preview Worker, add the `voidflow.config.ts` sections and run the commands in setup step 6. Until then the preview job fails.
+4. Move `PREVIEW_EMDASH_ENCRYPTION_KEY` to the `preview` environment (use the same key, or the preview database's encrypted settings can't be read) and delete the repository one.
+5. Delete the repository-wide token secret with `aube exec voidflow apply tokens --prune`. This step matters most: a job falls back to it when its environment has no token.
+6. Revoke the old token in the Cloudflare dashboard, and delete the old Previews under the production Worker.
 
 ## Editing content
 

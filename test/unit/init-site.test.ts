@@ -102,12 +102,15 @@ describe.skipIf(!isTemplate)('initSite on the template', () => {
         expect(wrangler.vars.TURNSTILE_HOSTNAMES).toBe('mysite.org')
         expect(wrangler.d1_databases[0].database_name).toBe('mysite-org')
         expect(wrangler.r2_buckets[0].bucket_name).toBe('mysite-org-media')
-        expect(wrangler.previews.d1_databases[0].database_name).toBe(
-            'mysite-org-preview',
-        )
-        expect(wrangler.previews.r2_buckets[0].bucket_name).toBe(
-            'mysite-org-media-preview',
-        )
+        const { preview } = wrangler.env
+        for (const block of [preview, preview.previews]) {
+            expect(block.d1_databases[0].database_name).toBe(
+                'mysite-org-preview',
+            )
+            expect(block.r2_buckets[0].bucket_name).toBe(
+                'mysite-org-media-preview',
+            )
+        }
         expect(JSON.parse(out['package.json']).name).toBe('mysite-org')
     })
 
@@ -132,5 +135,12 @@ test('nextSteps names the resources to create', () => {
     const steps = nextSteps(answers)
     expect(steps).toContain('d1 create mysite-org-preview')
     expect(steps).toContain('kv namespace create mysite-org-preview-rate-limit')
+    // CI's deploy token can't look up the production KV namespaces.
+    expect(steps).toContain('mysite-org-session')
+    expect(steps).toContain('mysite-org-rate-limit')
+    expect(steps).toContain('kv namespace list')
     expect(steps).toContain('Onboard mysite.org')
+    // A repository secret is readable by every PR job.
+    expect(steps).not.toContain('gh secret set CLOUDFLARE_API_TOKEN')
+    expect(steps).toContain('PREVIEW_EMDASH_ENCRYPTION_KEY --env preview')
 })
