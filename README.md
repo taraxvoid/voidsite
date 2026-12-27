@@ -54,7 +54,7 @@ Privacy, terms and accessibility pages are generated from one config file, and t
 
 ## Use this template
 
-Click **Use this template** on GitHub. Then, in your copy:
+Click **Use this template** on GitHub. `demo/` is this repository's own live demo; your copy never deploys it, and you can delete it together with `test/unit/demo.test.ts`, `test/e2e/demo.spec.ts`, `scripts/test-demo-e2e.sh` and the `demo` job in `ci.yml`. Then, in your copy:
 
 1. **Set it up for your domain.** This asks for the site's name, legal entity, emails and jurisdiction, and fills them in (`--help` lists the flags for doing it without questions):
    ```fish
@@ -63,7 +63,7 @@ Click **Use this template** on GitHub. Then, in your copy:
    ```
    It names the package, Worker, D1 and R2 after the domain, sets the public origin, writes a local encryption key to `.env`, and prints the Cloudflare and GitHub commands for steps 4 to 6. It never touches either account itself.
 2. **Public origin.** `vars.EMDASH_SITE_URL` in `wrangler.jsonc` must stay the production URL. Emdash refuses production setup without it and derives the passkey's relying-party id from it, so with the wrong value passkeys fail with a "Security error". CI's deploy job refuses to run while `example.com` is still there. The shared preview database also needs its own one-time setup wizard run, on a Preview that has a real origin.
-3. **Site details.** Look over `src/site.config.ts` and fill in the optional parts: business details, contact form, newsletter. That file drives the footer and every legal page.
+3. **Site details.** Look over `src/site.config.ts` and fill in the optional parts: business details, contact form, newsletter. That file drives the footer and every legal page. To put the site online before you set up the editor, set `admin: false`: until someone finishes Emdash's setup wizard, any visitor could.
 4. **Cloudflare resources.** One-time, from the project directory (with your site's name in place of `voidsite`):
    ```fish
    aube exec wrangler login
@@ -100,6 +100,7 @@ aube run test:unit          # Vitest
 aube run test:e2e           # builds with a fake GA id, then Playwright (mobile + desktop, axe)
 aube run test:e2e:editor    # wizard + virtual passkey + signed-in cookie/storage check (wipes local D1)
 aube run test:e2e:gtm       # builds with only a Tag Manager id, runs the consent specs for that path
+aube run test:e2e:demo      # builds the live demo (demo/) and tests it (wipes local D1)
 aube run check:placeholders # fails while example.com / "your jurisdiction" / REPLACE-WITH remain (CI's deploy runs it)
 aube run test:push          # what the pre-push hook runs
 aube run check:licenses

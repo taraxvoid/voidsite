@@ -18,6 +18,7 @@ aube run test:unit          # vitest: test/unit and test/pages
 aube run test:e2e           # builds with PUBLIC_GA_MEASUREMENT_ID=G-E2ETEST123, then playwright
 aube run test:e2e:editor    # signed-in editor: wizard + virtual passkey, verifies cookies/storage vs the privacy page
 aube run test:e2e:gtm       # same consent specs against a Tag-Manager-only build
+aube run test:e2e:demo      # the live demo's build (demo/README.md); wipes the local D1
 aube run init-site <domain> # fill a fresh copy's placeholders (src/lib/init-site.ts)
 aube run check:placeholders # deploy gate: template placeholders must be replaced
 aube run check:licenses     # fails on GPL/AGPL etc.; one reviewed exception, see the script
@@ -36,6 +37,8 @@ Hooks (lefthook, shared from voidflow's `lefthook/site.yml`; install the binary 
 - `src/pages/`: the starter's routes plus `privacy`, `terms`, `accessibility`, optional `sub-processors`, `do-not-sell` and `contact` + `api/contact` (404 unless enabled in `site.config.ts`), `robots.txt.ts` (overrides Emdash's), `llms.txt.ts`, and `sitemap.xml.ts` / `sitemap-[collection].xml.ts`, which hand the canonical context to Emdash's own sitemap routes and give other contexts theirs (`src/lib/discovery.ts`). Don't add `@astrojs/sitemap`. A non-indexable context answers `X-Robots-Tag: noindex` on everything and has no sitemap or `llms.txt`; its robots.txt still allows fetching so the noindex is seen.
 - `wrangler.jsonc`: production, plus a `previews` block with separate D1/R2 so PR previews never touch production data. The build writes `.wrangler/deploy/config.json` pointing at `dist/server/wrangler.json`, so plain `wrangler deploy` and `wrangler preview` work.
 
+- `demo/`: the live demo at demo.voidsite.taraxvoid.dev, an overlay on this repo and never a fork of its code. `demo/astro.config.mjs` extends the template's config and swaps `src/site.config.ts` for `demo/site.config.ts`; the demo Worker loads `demo/seed.ts` into its own D1. Setup and the reasons are in `demo/README.md`.
+
 ## Rules that matter
 
 - **Emdash needs `EMDASH_SITE_URL`** (`vars` in wrangler.jsonc, placeholder `example.com`): production setup refuses without it and passkeys use it as their relying-party id.
@@ -45,5 +48,6 @@ Hooks (lefthook, shared from voidflow's `lefthook/site.yml`; install the binary 
 - **Accessibility.** The accessibility page claims no conformance level and lists only what tests back up. Don't add claims the suite can't check. Axe runs on every public page in both schemes; add new pages to `paths` in `test/e2e/fixtures.ts`, which the site, a11y and agent-legibility specs share. Browser specs import `test` from there too: it serves a stub for Turnstile's script, so no test depends on Cloudflare.
 - **Agent legibility.** `agent-legibility.spec.ts` mirrors rvnflt's audit: never name an AI search or user crawler (`AI_ANSWER_BOTS`) in robots.txt, keep pages readable without JS, no `noindex`/`nosnippet`. `llms.txt` and Content-Signal stay but are not selling points; no provider is known to read them. Content pages also answer `Accept: text/markdown` (`src/lib/negotiate.ts`, `src/lib/markdown.ts`), under the same stance: a new content route calls `prefersMarkdown` and sets `Vary: Accept` on its HTML, and a new block type that carries text needs a case in `renderBlock`, since unknown blocks are left out.
 - **Style.** Biome: 4 spaces, single quotes, no semicolons, 80 columns. Pure logic gets a unit test first.
+- **Admin switch.** `siteConfig.admin: false` makes every `/_emdash` path 404, in `src/worker.ts` because Emdash's middleware runs before ours. Astro decodes paths repeatedly, so test path checks with encoded paths (`isAdminPath`). Copy about editors on the privacy page follows the switch.
 - **Secrets.** `.env` and `.dev.vars` are gitignored; never commit `EMDASH_ENCRYPTION_KEY`.
 - Conventional commits.
