@@ -6,6 +6,8 @@ Guidance for Claude Code in this repo. See README.md for setup and deployment.
 
 Astro 7 + Emdash (CMS, SSR) on Cloudflare Workers, D1, R2, KV. **aube**, not Bun or pnpm (this overrides the global Bun default). aube keeps pnpm's files: `pnpm-lock.yaml` and `pnpm-workspace.yaml` (build allowlist, release cooldown, overrides) are still the source of truth, so don't add an `aube-lock.yaml`. aube is pinned by `packageManager` (bootstrapped by `mise.toml`, keep the two in step) and Node by `devEngines.runtime` in package.json; aube resolves that Node and runs scripts with it, so run tools through `aube run` / `aube exec` rather than a global install. Locally, `node_modules` links into aube's global virtual store (`~/.cache/aube`), so worktrees share package trees instead of each holding a full copy.
 
+Renovate can't run aube, so `relock-aube.yml` relocks its PRs with aube and pushes the lockfile (it needs the `RELEASE_BOT_CLIENT_ID` variable and `RELEASE_BOT_APP_PRIVATE_KEY` secret). Lock file maintenance is off in `renovate.json`: run `aube update` by hand.
+
 ## Commands
 
 ```fish
