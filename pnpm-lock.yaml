@@ -70,8 +70,8 @@ importers:
         specifier: ^1.63.0
         version: 1.63.0
       '@taraxvoid/voidflow':
-        specifier: ^1.16.0
-        version: 1.16.0(@biomejs/biome@2.6.10)(@playwright/test@1.63.0)(supports-color@10.2.2)
+        specifier: ^1.20.0
+        version: 1.20.0(@biomejs/biome@2.6.10)(@playwright/test@1.63.0)(supports-color@10.2.2)
       node:
         specifier: runtime:26.15.1
         version: runtime:26.15.1
@@ -1768,9 +1768,9 @@ packages:
   '@tanstack/store@0.9.3':
     resolution: {integrity: sha512-8reSzl/qGWGGVKhBoxXPMWzATSbZLZFWhwBAFO9NAyp0TxzfBP0mIrGb8CP8KrQTmvzXlR/vFPPUrHTLBGyFyw==}
 
-  '@taraxvoid/voidflow@1.16.0':
-    resolution: {integrity: sha512-0n+htqSdZyb0aw0tJqtc/V6xeuj4gLQ41VvIJuJw113xpY2ivpqWs4SjkVZ7AaChgDT/wp9+8jBw3rqahoPDrA==}
-    engines: {bun: '>=1.4.0', node: '>=24'}
+  '@taraxvoid/voidflow@1.20.0':
+    resolution: {integrity: sha512-YqLVlxg8b9ESpvB/zrwgkQ2Dqkd1w/NilYnNW3jNjZOkdurs7msDXT1tHSDo84rcGX7mpL+833OFJPjxPtWCZQ==}
+    engines: {bun: '>=1.4.0', node: '>=24.24.0'}
     hasBin: true
     peerDependencies:
       '@biomejs/biome': '>=2.6.0'
@@ -6540,7 +6540,7 @@ snapshots:
 
   '@tanstack/store@0.9.3': {}
 
-  '@taraxvoid/voidflow@1.16.0(@biomejs/biome@2.6.10)(@playwright/test@1.63.0)(supports-color@10.2.2)':
+  '@taraxvoid/voidflow@1.20.0(@biomejs/biome@2.6.10)(@playwright/test@1.63.0)(supports-color@10.2.2)':
     dependencies:
       jsonc-parser: 3.3.1
       license-checker-rseidelsohn: 5.0.1(supports-color@10.2.2)
