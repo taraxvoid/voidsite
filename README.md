@@ -152,6 +152,17 @@ Sites set up before `env.preview` existed keep previews under the production Wor
 
 Editors use `/_emdash/admin`. Content models live in `seed/seed.json`; `AGENTS.md` and `.agents/skills/` (from Emdash) describe them for coding agents. The public sitemap at `/sitemap.xml` and its collection sitemaps come from Emdash (through `src/pages/sitemap*.ts`). On a multi-context site `/sitemap.xml` is per context; the collection sitemaps belong to the canonical context only, until content gets contexts of its own.
 
+### Editing with an AI client
+
+Emdash serves an MCP server at `/_emdash/api/mcp`, so an editor can connect Claude, ChatGPT or another client to the site and have it draft, update and publish content. The template leaves it on (`mcp: true` in `astro.config.mjs`).
+
+- It takes a bearer token on every request: one granted through Emdash's OAuth consent page, or a personal access token an admin creates. No token, or only an admin's browser session, gets a 401.
+- A token is limited by its scopes and by its owner's role. Emdash's consent page has every requested permission ticked, so untick what the client doesn't need. An admin's token can change the schema, settings and content.
+- Public without a token: the discovery documents (`/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server/_emdash`) and client registration (`/_emdash/api/oauth/register`, rate limited), as OAuth needs. Registering grants nothing until someone signed in approves it.
+- Treat what the client reads as untrusted: text in a post, a comment or an upload can carry instructions for it. Have it write drafts, and review them before publishing.
+
+If nobody will use it, set `mcp: false`, which removes the endpoint.
+
 ## Caveats
 
 - **Requires a PAID Cloudflare Workers plan.** The bundled Worker is about 16 MiB (4.1 MiB gzipped) with Emdash, over the free plan's 3 MiB gzip limit, so production needs Workers Paid. That is Emdash's own footprint, not something voidsite adds.

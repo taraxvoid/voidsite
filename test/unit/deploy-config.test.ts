@@ -136,4 +136,11 @@ describe('astro.config.mjs', () => {
             }),
         )
     })
+
+    test('states whether the MCP endpoint is served, instead of taking the default', async () => {
+        await import('../../astro.config.mjs')
+        expect(emdash).toHaveBeenCalledWith(
+            expect.objectContaining({ mcp: expect.any(Boolean) }),
+        )
+    })
 })
