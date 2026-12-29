@@ -21,7 +21,7 @@ for (const { path, heading } of pages) {
             page.getByText(/Last updated \d{4}-\d{2}-\d{2}/),
         ).toBeVisible()
         await expect(
-            page.getByText(/Site version .+ built \d{4}-/),
+            page.getByText(/Site version .+ built\s+\d{4}-/),
         ).toBeVisible()
     })
 }
@@ -184,4 +184,48 @@ test('llms.txt describes the site', async ({ request }) => {
     const body = await response.text()
     expect(body).toMatch(/^# .+/)
     expect(body).toContain('/privacy')
+})
+
+// Astro can drop whitespace at a line break next to an element, so "see
+// <a>Chrome</a>" loses its space when a formatter wraps the line there.
+for (const { path } of pages) {
+    test(`${path} keeps the spaces around links and code`, async ({ page }) => {
+        await page.goto(path)
+        const glued = await page
+            .locator('main :is(a, code, strong)')
+            .evaluateAll((els) =>
+                els.flatMap((el) => {
+                    const before = el.previousSibling?.textContent ?? ''
+                    const after = el.nextSibling?.textContent ?? ''
+                    return /[\p{L}\p{N},.;:]$/u.test(before) ||
+                        /^[\p{L}\p{N}(]/u.test(after)
+                        ? [
+                              `${before.slice(-15)}[${el.textContent}]${after.slice(0, 15)}`,
+                          ]
+                        : []
+                }),
+            )
+        expect(glued).toEqual([])
+        const text = await page.locator('main').innerText()
+        expect(text.match(/.* [.,;:)].*/g)).toBeNull()
+    })
+}
+
+test('the footer links do not touch', async ({ page }) => {
+    await page.goto('/')
+    const boxes = await page
+        .getByRole('navigation', { name: 'Legal' })
+        .getByRole('link')
+        .evaluateAll((els) =>
+            els.map((el) => {
+                const { left, right, top } = el.getBoundingClientRect()
+                return { left, right, top }
+            }),
+        )
+    expect(boxes.length).toBeGreaterThan(1)
+    for (const [i, box] of boxes.entries()) {
+        const previous = boxes[i - 1]
+        if (previous?.top === box.top)
+            expect(box.left - previous.right).toBeGreaterThanOrEqual(8)
+    }
 })

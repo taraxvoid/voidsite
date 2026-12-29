@@ -10,6 +10,9 @@ import { siteConfig } from './src/site.config.ts'
 
 export default defineConfig({
     output: 'server',
+    // Astro's default ('jsx') drops the space at a line break next to an
+    // element, so wrapping a line before a link would join the two.
+    compressHTML: true,
     adapter: cloudflare(),
     image: {
         layout: 'constrained',
